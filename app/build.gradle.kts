@@ -61,6 +61,9 @@ dependencies {
     implementation(project(":ai:api"))
     implementation(project(":ai:openai"))
     implementation(project(":ai:gemini"))
+    implementation(project(":ai:anthropic"))
+    implementation(project(":ai:openrouter"))
+    implementation(project(":ai:ollama"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)

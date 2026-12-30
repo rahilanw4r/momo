@@ -3,6 +3,8 @@ package io.github.rahilanw4r.momo.ui.settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -77,7 +79,7 @@ fun SettingsRootScreen(
         TopAppBar(title = { Text("Settings") })
         ListItem(
             headlineContent = { Text("AI providers") },
-            supportingContent = { Text("OpenAI and Gemini API keys and models") },
+            supportingContent = { Text("OpenAI, Gemini, Anthropic, OpenRouter, Ollama") },
             leadingContent = { Icon(Icons.Outlined.Cloud, contentDescription = null) },
             modifier = Modifier.clickable(onClick = onOpenProviders),
         )
@@ -191,7 +193,7 @@ fun ProvidersScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ProviderConfigScreen(
     viewModel: SettingsViewModel,
@@ -222,7 +224,10 @@ fun ProviderConfigScreen(
             verticalArrangement = Arrangement.spacedBy(MomoSpacing.md),
         ) {
             Text("Provider type", style = MaterialTheme.typography.titleMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(MomoSpacing.sm)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(MomoSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(MomoSpacing.xs),
+            ) {
                 ProviderType.entries.forEach { type ->
                     FilterChip(
                         selected = editor.type == type,
@@ -248,6 +253,14 @@ fun ProviderConfigScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
 
+            if (editor.baseUrl.trim().startsWith("http://", ignoreCase = true)) {
+                Text(
+                    text = "Warning: unencrypted http:// URL. Android blocks cleartext HTTP by default; use HTTPS or a reverse proxy on your LAN.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MomoTheme.extended.attention,
+                )
+            }
+
             OutlinedTextField(
                 value = editor.modelId,
                 onValueChange = viewModel::updateEditorModelId,
@@ -260,7 +273,13 @@ fun ProviderConfigScreen(
                 value = editor.apiKey,
                 onValueChange = viewModel::updateEditorApiKey,
                 label = {
-                    Text(if (editor.hasSavedKey) "API key (leave blank to keep saved key)" else "API key")
+                    Text(
+                        when {
+                            !editor.type.requiresApiKey -> "API key (optional)"
+                            editor.hasSavedKey -> "API key (leave blank to keep saved key)"
+                            else -> "API key"
+                        },
+                    )
                 },
                 singleLine = true,
                 visualTransformation = if (revealKey) VisualTransformation.None else PasswordVisualTransformation(),

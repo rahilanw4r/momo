@@ -22,6 +22,24 @@ enum class ProviderType(
         defaultModel = "gemini-2.0-flash",
         requiresApiKey = true,
     ),
+    ANTHROPIC(
+        displayName = "Anthropic",
+        defaultBaseUrl = "https://api.anthropic.com/v1",
+        defaultModel = "claude-3-5-sonnet-latest",
+        requiresApiKey = true,
+    ),
+    OPENROUTER(
+        displayName = "OpenRouter",
+        defaultBaseUrl = "https://openrouter.ai/api/v1",
+        defaultModel = "openai/gpt-4o-mini",
+        requiresApiKey = true,
+    ),
+    OLLAMA(
+        displayName = "Ollama (Local)",
+        defaultBaseUrl = "http://127.0.0.1:11434/v1",
+        defaultModel = "llama3.2",
+        requiresApiKey = false,
+    ),
 }
 
 @Serializable
