@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,7 +28,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.rahilanw4r.momo.core.designsystem.components.MomoMascot
 import io.github.rahilanw4r.momo.core.designsystem.theme.MomoSpacing
@@ -37,39 +37,45 @@ import io.github.rahilanw4r.momo.core.model.MascotState
 @Composable
 fun AutomationsScreen() {
     Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text("Automations") })
+        TopAppBar(
+            title = { Text("Automations") },
+            windowInsets = WindowInsets(0, 0, 0, 0),
+        )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = MomoSpacing.lg, vertical = MomoSpacing.xl),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .padding(horizontal = MomoSpacing.lg, vertical = MomoSpacing.md),
         ) {
-            MomoMascot(state = MascotState.IDLE, size = 104.dp)
-            Spacer(Modifier.height(MomoSpacing.md))
-            Text(
-                text = "Not available in this build",
-                style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(MomoSpacing.xs))
-            Text(
-                text = "Saved routines and scheduled triggers are planned on the roadmap. Controls will appear once execution is implemented.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = MomoSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(MomoSpacing.md),
+            ) {
+                MomoMascot(state = MascotState.IDLE, size = 68.dp)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "Not available in this build",
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    Text(
+                        text = "Saved routines and scheduled triggers will appear once execution is implemented.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
 
-            Spacer(Modifier.height(MomoSpacing.xl))
+            Spacer(Modifier.height(MomoSpacing.md))
             Text(
                 text = "Planned capabilities",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = MomoSpacing.sm),
+                modifier = Modifier.padding(bottom = MomoSpacing.xs),
             )
 
             Surface(
@@ -78,13 +84,13 @@ fun AutomationsScreen() {
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column {
-                    AutomationCapabilityRow(Icons.Outlined.Bolt, "Reusable routines", "Save multi-step instructions you can run again on demand.")
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                    AutomationCapabilityRow(Icons.Outlined.Schedule, "Schedules & triggers", "Time-based WorkManager runs, with honest disclosure of Android delays.")
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                    AutomationCapabilityRow(Icons.Outlined.Shield, "Safety gates", "Scheduled runs never pre-approve high-risk or critical actions.")
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                    AutomationCapabilityRow(Icons.Outlined.History, "Run history & errors", "See last outcome, missing permissions, and why a routine stopped.")
+                    AutomationCapabilityRow(Icons.Outlined.Bolt, "Reusable routines", "Save multi-step instructions you can run on demand.")
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                    AutomationCapabilityRow(Icons.Outlined.Schedule, "Schedules & triggers", "Time-based WorkManager runs with honest delay disclosure.")
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                    AutomationCapabilityRow(Icons.Outlined.Shield, "Safety gates", "Scheduled runs never pre-approve high-risk actions.")
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                    AutomationCapabilityRow(Icons.Outlined.History, "Run history & errors", "See last outcome, missing permissions, and stop reasons.")
                 }
             }
         }
@@ -100,9 +106,9 @@ private fun AutomationCapabilityRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(MomoSpacing.lg),
+            .padding(horizontal = MomoSpacing.md, vertical = MomoSpacing.md),
         horizontalArrangement = Arrangement.spacedBy(MomoSpacing.md),
-        verticalAlignment = Alignment.Top,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = icon,
@@ -110,7 +116,7 @@ private fun AutomationCapabilityRow(
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(20.dp),
         )
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(text = title, style = MaterialTheme.typography.titleMedium)
             Text(
                 text = description,

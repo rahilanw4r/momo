@@ -72,9 +72,11 @@ class AnthropicProviderTest {
 
         val recorded = server.takeRequest()
         assertEquals("/v1/messages", recorded.path)
-        assertEquals("sk-ant-test", recorded.getHeader("x-api-key"))
+        assertEquals("Bearer sk-ant-test", recorded.getHeader("Authorization"))
         assertEquals(AnthropicProvider.ANTHROPIC_VERSION, recorded.getHeader("anthropic-version"))
-        assertTrue(recorded.body.readUtf8().contains("You are Momo."))
+        val body = recorded.body.readUtf8()
+        assertTrue(body.contains("You are Momo."))
+        assertTrue(!body.contains("\"temperature\""))
     }
 
     @Test
