@@ -60,11 +60,16 @@ fun TaskDetailsScreen(
     viewModel: TasksViewModel = hiltViewModel(),
 ) {
     val task by remember(taskId) { viewModel.observeTask(taskId) }.collectAsStateWithLifecycle(initialValue = null)
+    val taskEntity by remember(taskId) { viewModel.observeTaskEntity(taskId) }.collectAsStateWithLifecycle(initialValue = null)
     val steps by remember(taskId) { viewModel.observeSteps(taskId) }.collectAsStateWithLifecycle(initialValue = emptyList())
     val events by remember(taskId) { viewModel.observeAuditEvents(taskId) }.collectAsStateWithLifecycle(initialValue = emptyList())
     val approvals by remember(taskId) { viewModel.observeApprovals(taskId) }.collectAsStateWithLifecycle(initialValue = emptyList())
     val pendingApproval = approvals.firstOrNull { it.status == ApprovalStatus.PENDING }
     val timeFormatter = remember { DateFormat.getTimeInstance(DateFormat.MEDIUM) }
+    val completedSteps = steps.count { it.status == TaskStatus.COMPLETED.name }
+    val hasLiveLease = taskEntity?.let { e ->
+        e.ownerId != null && e.leaseExpiresAt != null && e.leaseExpiresAt!! > System.currentTimeMillis()
+    } == true
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
@@ -126,6 +131,20 @@ fun TaskDetailsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                    }
+                    val attempts = taskEntity?.attemptCount ?: 0
+                    val metaParts = buildList {
+                        if (steps.isNotEmpty()) add("$completedSteps/${steps.size} steps")
+                        if (attempts > 0) add("Attempt $attempts")
+                        if (hasLiveLease) add("Active worker")
+                    }
+                    if (metaParts.isNotEmpty()) {
+                        Spacer(Modifier.height(MomoSpacing.xs))
+                        Text(
+                            text = metaParts.joinToString(" · "),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     currentTask.pauseReason?.let { reason ->
                         Spacer(Modifier.height(MomoSpacing.xs))

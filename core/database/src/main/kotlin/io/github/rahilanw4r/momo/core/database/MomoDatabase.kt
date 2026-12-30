@@ -79,6 +79,15 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `agent_tasks` ADD COLUMN `ownerId` TEXT")
+        db.execSQL("ALTER TABLE `agent_tasks` ADD COLUMN `leaseExpiresAt` INTEGER")
+        db.execSQL("ALTER TABLE `agent_tasks` ADD COLUMN `attemptCount` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `agent_tasks` ADD COLUMN `providerId` TEXT")
+    }
+}
+
 @Database(
     entities = [
         ConversationEntity::class,
@@ -89,7 +98,7 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         ApprovalRequestEntity::class,
         TaskAuditEventEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class MomoDatabase : RoomDatabase() {
@@ -109,7 +118,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): MomoDatabase =
         Room.databaseBuilder(context, MomoDatabase::class.java, "momo.db")
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .build()
 
     @Provides fun provideConversationDao(db: MomoDatabase): ConversationDao = db.conversationDao()
