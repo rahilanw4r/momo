@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,7 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -44,7 +45,6 @@ import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -70,23 +70,33 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.rahilanw4r.momo.core.designsystem.components.MomoButton
 import io.github.rahilanw4r.momo.core.designsystem.components.MomoLoadingIndicator
 import io.github.rahilanw4r.momo.core.designsystem.components.MomoMascot
 import io.github.rahilanw4r.momo.core.designsystem.theme.MomoMonoStyle
 import io.github.rahilanw4r.momo.core.designsystem.theme.MomoSpacing
+import io.github.rahilanw4r.momo.core.designsystem.theme.MomoTheme
 import io.github.rahilanw4r.momo.core.model.ChatMessage
 import io.github.rahilanw4r.momo.core.model.DestinationType
 import io.github.rahilanw4r.momo.core.model.MascotState
 import io.github.rahilanw4r.momo.core.model.MessageRole
 import io.github.rahilanw4r.momo.core.model.MessageStatus
+import kotlinx.coroutines.delay
 
 private val starterPrompts = listOf(
     "Summarize the pros and cons of local AI",
@@ -102,6 +112,7 @@ fun AssistantScreen(
     viewModel: AssistantViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val haptics = LocalHapticFeedback.current
     var showModelSheet by remember { mutableStateOf(false) }
     var showHistorySheet by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
@@ -118,7 +129,7 @@ fun AssistantScreen(
             .imePadding(),
     ) {
         TopAppBar(
-            windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+            windowInsets = WindowInsets(0, 0, 0, 0),
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = MaterialTheme.colorScheme.surface,
             ),
@@ -220,7 +231,7 @@ fun AssistantScreen(
                     )
                     Spacer(Modifier.height(MomoSpacing.xl))
                     if (noProvider) {
-                        Button(onClick = onOpenProviders) {
+                        MomoButton(onClick = onOpenProviders) {
                             Text("Add AI provider")
                         }
                     } else {
@@ -231,7 +242,10 @@ fun AssistantScreen(
                         ) {
                             starterPrompts.forEach { prompt ->
                                 AssistChip(
-                                    onClick = { viewModel.sendMessage(overrideText = prompt) },
+                                    onClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        viewModel.sendMessage(overrideText = prompt)
+                                    },
                                     label = { Text(prompt, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 )
                             }
@@ -248,9 +262,11 @@ fun AssistantScreen(
                     ),
                     verticalArrangement = Arrangement.spacedBy(MomoSpacing.lg),
                 ) {
-                    items(state.messages, key = { it.id }) { msg ->
+                    itemsIndexed(state.messages, key = { _, msg -> msg.id }) { index, msg ->
+                        val isLastAssistant = index == state.messages.lastIndex && msg.role == MessageRole.ASSISTANT
                         MessageItem(
                             message = msg,
+                            showRegenerate = isLastAssistant && !state.isGenerating,
                             onRetry = viewModel::retryLastUserMessage,
                         )
                     }
@@ -276,8 +292,14 @@ fun AssistantScreen(
             isGenerating = state.isGenerating,
             enabled = state.selectedProvider != null,
             onDraftChange = viewModel::onDraftChange,
-            onSend = { viewModel.sendMessage() },
-            onStop = viewModel::stopGeneration,
+            onSend = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                viewModel.sendMessage()
+            },
+            onStop = {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                viewModel.stopGeneration()
+            },
         )
     }
 
@@ -328,6 +350,7 @@ fun AssistantScreen(
                                 }
                             },
                             modifier = Modifier.clickable {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 viewModel.selectProvider(provider.id)
                                 showModelSheet = false
                             },
@@ -459,9 +482,20 @@ private fun CompactErrorBanner(
 @Composable
 private fun MessageItem(
     message: ChatMessage,
+    showRegenerate: Boolean,
     onRetry: () -> Unit,
 ) {
     val clipboard = LocalClipboardManager.current
+    val haptics = LocalHapticFeedback.current
+    var copied by remember(message.id) { mutableStateOf(false) }
+
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(1600)
+            copied = false
+        }
+    }
+
     if (message.role == MessageRole.USER) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -532,17 +566,38 @@ private fun MessageItem(
                 Row(
                     modifier = Modifier.padding(top = MomoSpacing.xs),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     IconButton(
-                        onClick = { clipboard.setText(AnnotatedString(message.content)) },
+                        onClick = {
+                            clipboard.setText(AnnotatedString(message.content))
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            copied = true
+                        },
                         modifier = Modifier.size(30.dp),
                     ) {
                         Icon(
-                            Icons.Outlined.ContentCopy,
-                            contentDescription = "Copy reply",
+                            imageVector = if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy,
+                            contentDescription = if (copied) "Copied" else "Copy reply",
                             modifier = Modifier.size(15.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = if (copied) MomoTheme.extended.success else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                    if (showRegenerate && message.status != MessageStatus.FAILED) {
+                        IconButton(
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onRetry()
+                            },
+                            modifier = Modifier.size(30.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Refresh,
+                                contentDescription = "Regenerate reply",
+                                modifier = Modifier.size(15.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                     if (!message.modelId.isNullOrBlank()) {
                         Spacer(Modifier.width(MomoSpacing.xs))
@@ -560,63 +615,209 @@ private fun MessageItem(
     }
 }
 
-/**
- * Lightweight renderer separating plain prose and fenced code blocks with copy buttons.
- */
 @Composable
 private fun RichMessageText(text: String) {
-    val clipboard = LocalClipboardManager.current
-    val segments = remember(text) { splitCodeBlocks(text) }
+    val blocks = remember(text) { parseMarkdownBlocks(text) }
     Column(verticalArrangement = Arrangement.spacedBy(MomoSpacing.sm)) {
-        segments.forEach { (isCode, content) ->
-            if (isCode) {
-                Surface(
-                    shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = MomoSpacing.md, vertical = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "Code",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            IconButton(
-                                onClick = { clipboard.setText(AnnotatedString(content)) },
-                                modifier = Modifier.size(28.dp),
-                            ) {
-                                Icon(
-                                    Icons.Outlined.ContentCopy,
-                                    contentDescription = "Copy code",
-                                    modifier = Modifier.size(14.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                        Text(
-                            text = content,
-                            style = MomoMonoStyle,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier
-                                .horizontalScroll(rememberScrollState())
-                                .padding(MomoSpacing.md),
-                        )
-                    }
-                }
-            } else if (content.isNotBlank()) {
-                Text(
-                    text = content.trim(),
+        blocks.forEach { block ->
+            when (block) {
+                is MarkdownBlock.Heading -> Text(
+                    text = renderInlineMarkdown(block.text),
+                    style = when (block.level) {
+                        1 -> MaterialTheme.typography.titleLarge
+                        2 -> MaterialTheme.typography.titleMedium
+                        else -> MaterialTheme.typography.titleMedium
+                    },
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                is MarkdownBlock.Paragraph -> Text(
+                    text = renderInlineMarkdown(block.text),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
+                is MarkdownBlock.BulletItem -> Row(
+                    horizontalArrangement = Arrangement.spacedBy(MomoSpacing.sm),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Text(
+                        text = "•",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = renderInlineMarkdown(block.text),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                is MarkdownBlock.NumberedItem -> Row(
+                    horizontalArrangement = Arrangement.spacedBy(MomoSpacing.sm),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Text(
+                        text = "${block.index}.",
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = renderInlineMarkdown(block.text),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                is MarkdownBlock.CodeBlock -> SyntaxCodeBlock(
+                    language = block.language,
+                    code = block.code,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SyntaxCodeBlock(
+    language: String?,
+    code: String,
+) {
+    val clipboard = LocalClipboardManager.current
+    val haptics = LocalHapticFeedback.current
+    var copied by remember(code) { mutableStateOf(false) }
+
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(1500)
+            copied = false
+        }
+    }
+
+    val keywordColor = MaterialTheme.colorScheme.primary
+    val stringColor = MomoTheme.extended.success
+    val commentColor = MaterialTheme.colorScheme.outline
+    val numberColor = MomoTheme.extended.attention
+    val plainColor = MaterialTheme.colorScheme.onSurface
+
+    val highlighted = remember(code, keywordColor, stringColor, commentColor, numberColor, plainColor) {
+        buildAnnotatedString {
+            tokenizeCode(code).forEach { token ->
+                val color = when (token.type) {
+                    SyntaxTokenType.KEYWORD -> keywordColor
+                    SyntaxTokenType.STRING -> stringColor
+                    SyntaxTokenType.COMMENT -> commentColor
+                    SyntaxTokenType.NUMBER -> numberColor
+                    SyntaxTokenType.PLAIN -> plainColor
+                }
+                pushStyle(
+                    SpanStyle(
+                        color = color,
+                        fontWeight = if (token.type == SyntaxTokenType.KEYWORD) FontWeight.Medium else FontWeight.Normal,
+                    ),
+                )
+                append(token.text)
+                pop()
+            }
+        }
+    }
+
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = MomoSpacing.md, vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = language?.lowercase() ?: "code",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                IconButton(
+                    onClick = {
+                        clipboard.setText(AnnotatedString(code))
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        copied = true
+                    },
+                    modifier = Modifier.size(28.dp),
+                ) {
+                    Icon(
+                        imageVector = if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy,
+                        contentDescription = if (copied) "Copied code" else "Copy code",
+                        modifier = Modifier.size(14.dp),
+                        tint = if (copied) MomoTheme.extended.success else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            Text(
+                text = highlighted,
+                style = MomoMonoStyle,
+                modifier = Modifier
+                    .horizontalScroll(rememberScrollState())
+                    .padding(MomoSpacing.md),
+            )
+        }
+    }
+}
+
+@Composable
+private fun renderInlineMarkdown(input: String): AnnotatedString {
+    val inlineCodeBg = MaterialTheme.colorScheme.surfaceContainerHigh
+    return remember(input, inlineCodeBg) {
+        buildAnnotatedString {
+            var i = 0
+            while (i < input.length) {
+                when {
+                    input.startsWith("**", i) -> {
+                        val end = input.indexOf("**", i + 2)
+                        if (end != -1) {
+                            pushStyle(SpanStyle(fontWeight = FontWeight.SemiBold))
+                            append(input.substring(i + 2, end))
+                            pop()
+                            i = end + 2
+                        } else {
+                            append('*')
+                            i++
+                        }
+                    }
+                    input[i] == '`' -> {
+                        val end = input.indexOf('`', i + 1)
+                        if (end != -1) {
+                            pushStyle(
+                                SpanStyle(
+                                    fontFamily = FontFamily.Monospace,
+                                    background = inlineCodeBg,
+                                ),
+                            )
+                            append(input.substring(i + 1, end))
+                            pop()
+                            i = end + 1
+                        } else {
+                            append('`')
+                            i++
+                        }
+                    }
+                    input[i] == '*' -> {
+                        val end = input.indexOf('*', i + 1)
+                        if (end != -1 && end > i + 1) {
+                            pushStyle(SpanStyle(fontStyle = FontStyle.Italic))
+                            append(input.substring(i + 1, end))
+                            pop()
+                            i = end + 1
+                        } else {
+                            append('*')
+                            i++
+                        }
+                    }
+                    else -> {
+                        append(input[i])
+                        i++
+                    }
+                }
             }
         }
     }
