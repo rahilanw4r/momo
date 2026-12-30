@@ -7,6 +7,7 @@ Thanks for considering a contribution.
 - Read the product requirements in `docs/product/PRD.md`.
 - Read the architecture in `docs/engineering/ARCHITECTURE.md`.
 - Review the Architecture Decision Records in `docs/decisions/`.
+- For UI work, read the [design system](docs/design/DESIGN_SYSTEM.md), [navigation](docs/design/NAVIGATION.md), and [screen specification](docs/design/SCREEN_SPECIFICATION.md).
 - For a substantial feature or architecture change, open an issue first.
 
 ## Development principles

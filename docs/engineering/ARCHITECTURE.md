@@ -6,6 +6,8 @@ Use a modular monolith: one Android application with independently testable Grad
 
 Use Clean Architecture boundaries and MVVM for presentation. Domain modules must not depend on Android UI or provider-specific SDKs.
 
+Presentation is specified in [Navigation](../design/NAVIGATION.md), [Screens](../design/SCREEN_SPECIFICATION.md), and the [Design System](../design/DESIGN_SYSTEM.md).
+
 ## 2. Planned module structure
 
 ```text
