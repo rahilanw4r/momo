@@ -1,5 +1,6 @@
 package io.github.rahilanw4r.momo.ui.tasks
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -52,6 +53,7 @@ import io.github.rahilanw4r.momo.core.model.TaskStatus
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TasksScreen(
+    onOpenTask: (String) -> Unit = {},
     viewModel: TasksViewModel = hiltViewModel(),
 ) {
     val tasks by viewModel.tasks.collectAsStateWithLifecycle()
@@ -134,6 +136,7 @@ fun TasksScreen(
                 items(tasks, key = { it.id }) { task ->
                     PersistedTaskItem(
                         task = task,
+                        onOpen = { onOpenTask(task.id) },
                         onCancel = { viewModel.cancelTask(task.id) },
                     )
                 }
@@ -145,42 +148,16 @@ fun TasksScreen(
 @Composable
 private fun PersistedTaskItem(
     task: AgentTask,
+    onOpen: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    val (label, icon, container, content) = when (task.status) {
-        TaskStatus.COMPLETED -> Quad(
-            if (task.verified) "Completed" else "Completed (unverified)",
-            Icons.Outlined.CheckCircle,
-            MomoTheme.extended.successContainer,
-            MomoTheme.extended.onSuccessContainer,
-        )
-        TaskStatus.WAITING_FOR_APPROVAL -> Quad(
-            "Needs approval",
-            Icons.Outlined.FrontHand,
-            MomoTheme.extended.attentionContainer,
-            MomoTheme.extended.onAttentionContainer,
-        )
-        TaskStatus.FAILED -> Quad(
-            "Failed",
-            Icons.Outlined.ErrorOutline,
-            MaterialTheme.colorScheme.errorContainer,
-            MaterialTheme.colorScheme.onErrorContainer,
-        )
-        TaskStatus.PAUSED -> Quad(
-            "Paused",
-            Icons.Outlined.PauseCircle,
-            MaterialTheme.colorScheme.secondaryContainer,
-            MaterialTheme.colorScheme.onSecondaryContainer,
-        )
-        else -> Quad(
-            task.status.name.lowercase().replaceFirstChar { it.uppercase() },
-            Icons.Outlined.PlayCircle,
-            MaterialTheme.colorScheme.primaryContainer,
-            MaterialTheme.colorScheme.onPrimaryContainer,
-        )
-    }
+    val (label, icon, container, content) = taskBadgeColors(task.status, task.verified)
 
-    MomoCard(modifier = Modifier.fillMaxWidth()) {
+    MomoCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -219,7 +196,7 @@ private fun PersistedTaskItem(
     }
 }
 
-private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
+internal data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
 
 @Composable
 private fun TaskCapabilityRow(

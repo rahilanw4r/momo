@@ -4,6 +4,7 @@ import io.github.rahilanw4r.momo.core.model.AgentTask
 import io.github.rahilanw4r.momo.core.model.PauseReason
 import io.github.rahilanw4r.momo.core.model.RiskLevel
 import io.github.rahilanw4r.momo.core.model.TaskStatus
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -144,5 +145,71 @@ class AgentCoreTest {
         val task = AgentTask("t3", "Pay $100", TaskStatus.CREATED, createdAt = now, updatedAt = now)
         val result = executor.execute(task, ExecutionPlan("t3", listOf(PlanStep(toolId = "bank.pay", description = "pay"))))
         assertEquals(TaskStatus.FAILED, result.status)
+    }
+
+    @Test
+    fun approvalManager_rejectsExpiredApprovalAndCannotReplay() = runTest {
+        val approvals = InMemoryApprovalManager()
+        val step = PlanStep(id = "s-exp", toolId = "msg.send", description = "Send", arguments = mapOf("to" to "Bob"))
+        val expired = approvals.requestApproval(
+            ApprovalRequest(
+                taskId = "t-exp",
+                stepId = step.id,
+                toolId = step.toolId,
+                description = step.description,
+                riskLevel = RiskLevel.HIGH,
+                actionFingerprint = step.actionFingerprint(),
+                createdAt = System.currentTimeMillis() - 60_000L,
+                expiresAt = System.currentTimeMillis() - 1_000L,
+            ),
+        )
+        val decided = approvals.decide(expired.id, approved = true)
+        assertEquals(ApprovalStatus.EXPIRED, decided?.status)
+        assertFalse(approvals.isApproved("t-exp", step))
+
+        // Replay attempt on already-expired request stays EXPIRED
+        val replayed = approvals.decide(expired.id, approved = true)
+        assertEquals(ApprovalStatus.EXPIRED, replayed?.status)
+    }
+
+    @Test
+    fun approvalManager_invalidatesApprovalIfToolIdChanges() = runTest {
+        val approvals = InMemoryApprovalManager()
+        val original = PlanStep(id = "s-tool", toolId = "notes.write", description = "Write", arguments = mapOf("body" to "hi"))
+        val swappedTool = original.copy(toolId = "files.delete")
+        val req = approvals.requestApproval(
+            ApprovalRequest(
+                taskId = "t-tool",
+                stepId = original.id,
+                toolId = original.toolId,
+                description = original.description,
+                riskLevel = RiskLevel.MEDIUM,
+                actionFingerprint = original.actionFingerprint(),
+            ),
+        )
+        approvals.decide(req.id, approved = true)
+        assertTrue(approvals.isApproved("t-tool", original))
+        assertFalse(approvals.isApproved("t-tool", swappedTool))
+    }
+
+    @Test
+    fun executor_populatesArgumentsJsonAndReasonOnApprovalRequest() = runTest {
+        val tool = object : Tool {
+            override val definition = ToolDefinition("notes.save", "Save note", RiskLevel.MEDIUM, idempotent = true)
+            override suspend fun execute(arguments: Map<String, String>): ToolResult = ToolResult.Success("saved")
+        }
+        val registry = DefaultToolRegistry().apply { register(tool) }
+        val approvals = InMemoryApprovalManager()
+        val repo = InMemoryTaskRepository()
+        val executor = DefaultTaskExecutor(registry, DefaultExecutionPolicy(), approvals, repo)
+        val now = System.currentTimeMillis()
+        val task = AgentTask("t-args", "Save note", TaskStatus.CREATED, createdAt = now, updatedAt = now)
+        val step = PlanStep(id = "s-args", toolId = "notes.save", description = "Save hello", arguments = mapOf("b" to "2", "a" to "1"))
+        val result = executor.execute(task, ExecutionPlan("t-args", listOf(step)))
+        assertEquals(TaskStatus.WAITING_FOR_APPROVAL, result.status)
+
+        val pending = approvals.observePending().first().first()
+        assertEquals("{\"a\":\"1\",\"b\":\"2\"}", pending.argumentsJson)
+        assertTrue(pending.reason.isNotBlank())
     }
 }

@@ -109,6 +109,7 @@ private val starterPrompts = listOf(
 @Composable
 fun AssistantScreen(
     onOpenProviders: () -> Unit,
+    onOpenTask: (String) -> Unit = {},
     viewModel: AssistantViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -295,6 +296,10 @@ fun AssistantScreen(
             onSend = {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 viewModel.sendMessage()
+            },
+            onRunAsTask = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                viewModel.submitAgentTask(onCreated = onOpenTask)
             },
             onStop = {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -909,6 +914,7 @@ private fun ComposerBar(
     enabled: Boolean,
     onDraftChange: (String) -> Unit,
     onSend: () -> Unit,
+    onRunAsTask: () -> Unit,
     onStop: () -> Unit,
 ) {
     Surface(
@@ -918,6 +924,20 @@ private fun ComposerBar(
     ) {
         Column {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            if (enabled && !isGenerating && draft.isNotBlank()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = MomoSpacing.md)
+                        .padding(top = MomoSpacing.xs),
+                    horizontalArrangement = Arrangement.Start,
+                ) {
+                    androidx.compose.material3.AssistChip(
+                        onClick = onRunAsTask,
+                        label = { Text("Run as task", style = MaterialTheme.typography.labelMedium) },
+                    )
+                }
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
