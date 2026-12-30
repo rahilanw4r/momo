@@ -1,9 +1,12 @@
 package io.github.rahilanw4r.momo.data
 
+import io.github.rahilanw4r.momo.ai.anthropic.AnthropicProvider
 import io.github.rahilanw4r.momo.ai.api.AIProvider
 import io.github.rahilanw4r.momo.ai.api.ConnectionTestResult
 import io.github.rahilanw4r.momo.ai.gemini.GeminiProvider
+import io.github.rahilanw4r.momo.ai.ollama.OllamaProvider
 import io.github.rahilanw4r.momo.ai.openai.OpenAiProvider
+import io.github.rahilanw4r.momo.ai.openrouter.OpenRouterProvider
 import io.github.rahilanw4r.momo.core.database.ProviderConfigDao
 import io.github.rahilanw4r.momo.core.database.ProviderConfigEntity
 import io.github.rahilanw4r.momo.core.model.ProviderConfig
@@ -111,6 +114,21 @@ class ProviderRepository @Inject constructor(
             apiKey = apiKey,
         )
         ProviderType.GEMINI -> GeminiProvider(
+            providerId = providerId,
+            baseUrl = baseUrl,
+            apiKey = apiKey,
+        )
+        ProviderType.ANTHROPIC -> AnthropicProvider(
+            providerId = providerId,
+            baseUrl = baseUrl,
+            apiKey = apiKey,
+        )
+        ProviderType.OPENROUTER -> OpenRouterProvider(
+            providerId = providerId,
+            baseUrl = baseUrl,
+            apiKey = apiKey,
+        )
+        ProviderType.OLLAMA -> OllamaProvider(
             providerId = providerId,
             baseUrl = baseUrl,
             apiKey = apiKey,

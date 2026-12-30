@@ -32,4 +32,7 @@ include(
     ":ai:api",
     ":ai:openai",
     ":ai:gemini",
+    ":ai:anthropic",
+    ":ai:openrouter",
+    ":ai:ollama",
 )

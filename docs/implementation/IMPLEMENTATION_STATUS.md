@@ -9,9 +9,9 @@ Status vocabulary: `Not Started` · `In Progress` · `Blocked` · `Implemented` 
 
 | Layer | Meaning | Current state |
 |---|---|---|
-| **Automated CI / local JVM verification** | Gradle compiles debug & release variants, runs JVM unit & `MockWebServer` contract tests, runs Android Lint, and builds `app-debug.apk`. | **Passing locally** (`23/23` unit/contract tests, lint clean, 18 MB debug APK). GitHub Actions workflow configured and ready once pushed. |
+| **Automated CI / local JVM verification** | Gradle compiles debug & release variants, runs JVM unit, router & `MockWebServer` contract tests, runs Android Lint, and builds `app-debug.apk`. | **Passing locally** (`34/34` unit/contract/router tests, lint clean, 18 MB debug APK). GitHub Actions workflow ready once pushed. |
 | **Manual Android testing** | Installing the APK on a physical device or emulator, checking UI/navigation/themes, Keystore encryption, and process restart persistence. | **Not yet performed** (no device/emulator in the build environment). |
-| **Live AI API verification** | Sending real requests to OpenAI or Gemini using user-supplied API keys. | **Not yet performed**. |
+| **Live AI API verification** | Sending real requests to OpenAI, Gemini, Anthropic, OpenRouter, or Ollama endpoints. | **Not yet performed**. |
 
 Do **not** treat automated CI passing as physical-device or live-API verification.
 
@@ -24,7 +24,7 @@ Do **not** treat automated CI passing as physical-device or live-API verificatio
 | M2 (OD-003..OD-004) | Core models, design system, mascot, navigation shell | Tested | `DomainModelsTest` (4/4), `MomoContrastTest` (2/2) PASS. |
 | M3 (OD-005..OD-006, OD-011) | Room persistence, Keystore credential store, Assistant & chat | Tested | `SecretRedactorTest` (3/3), `AssistantTextFormattingTest` (3/3) PASS. |
 | M4 (OD-007..OD-010, OD-012) | AIProvider contract, OpenAI & Gemini adapters, model settings | Tested | `OpenAiProviderTest` (6/6), `GeminiProviderTest` (5/5) PASS (`MockWebServer`). |
-| M5 | Additional providers (Anthropic, OpenRouter, Ollama, on-device) | Not Started | Pending. |
+| M5 (OD-200..OD-201, OD-203 partial) | Anthropic, OpenRouter, Ollama local-network adapter, `ProviderRouter` (ADR-006) | Tested | `AnthropicProviderTest` (3/3), `OpenRouterProviderTest` (1/1), `OllamaProviderTest` (2/2), `ProviderRouterTest` (5/5) PASS. On-device inference runtime not started. |
 | M6 | Voice input & output | Not Started | Pending. |
 | M7 | Persistent task management & queue | Not Started | Room `agent_tasks` entity foundation exists; UI & queue not built yet. |
 | M8 | Agent orchestration & planning | Not Started | Pending. |
@@ -40,17 +40,21 @@ Command (matches `.github/workflows/ci.yml`):
 ```bash
 ./gradlew testDebugUnitTest test lintDebug assembleDebug
 ```
-Result: `BUILD SUCCESSFUL in 54s`
+Result: `BUILD SUCCESSFUL in 1m 10s` (408 tasks)
 
 | Test suite | Tests | Failures | Errors | Skipped |
 |---|---|---|---|---|
 | `core:model` `DomainModelsTest` | 4 | 0 | 0 | 0 |
 | `core:designsystem` `MomoContrastTest` | 2 | 0 | 0 | 0 |
 | `core:security` `SecretRedactorTest` | 3 | 0 | 0 | 0 |
+| `ai:api` `ProviderRouterTest` | 5 | 0 | 0 | 0 |
 | `ai:openai` `OpenAiProviderTest` | 6 | 0 | 0 | 0 |
 | `ai:gemini` `GeminiProviderTest` | 5 | 0 | 0 | 0 |
+| `ai:anthropic` `AnthropicProviderTest` | 3 | 0 | 0 | 0 |
+| `ai:openrouter` `OpenRouterProviderTest` | 1 | 0 | 0 | 0 |
+| `ai:ollama` `OllamaProviderTest` | 2 | 0 | 0 | 0 |
 | `app` `AssistantTextFormattingTest` | 3 | 0 | 0 | 0 |
-| **Total** | **23** | **0** | **0** | **0** |
+| **Total** | **34** | **0** | **0** | **0** |
 
 Artifact built: `app/build/outputs/apk/debug/app-debug.apk` (18 MB)
 Lint report: `app/build/reports/lint-results-debug.html`
@@ -82,14 +86,14 @@ Lint report: `app/build/reports/lint-results-debug.html`
 
 1. Never put API keys in source files, Gradle files, GitHub workflow files, issues, or committed configuration.
 2. After installing Momo on your Android device, open **Settings → AI providers → +**.
-3. Choose **OpenAI** or **Gemini**, enter your key (it is masked by default with a reveal toggle), optionally tap **Test connection**, and tap **Save**.
+3. Choose **OpenAI**, **Gemini**, **Anthropic**, **OpenRouter**, or **Ollama (Local)**, enter your key if required (masked by default with a reveal toggle), optionally tap **Test connection**, and tap **Save**.
 4. Keys are encrypted at rest with a non-exportable AES-256-GCM key in Android Keystore (`momo_credentials_aes_gcm`). App backups are disabled (`android:allowBackup="false"`), and diagnostic errors pass through `SecretRedactor`.
-5. To remove a key later, delete the provider in **Settings → AI providers**, or wipe everything under **Settings → Privacy & data → Delete all data and encrypted keys**.
-6. Avoid sharing screenshots or screen recordings while the key reveal toggle is enabled.
+5. Note on **Ollama / local-network HTTP**: Android blocks cleartext `http://` by default. `ProviderConfigScreen` displays a warning for `http://` URLs; use HTTPS or a reverse proxy on your LAN until a scoped local-network configuration decision is finalized.
+6. To remove a key later, delete the provider in **Settings → AI providers**, or wipe everything under **Settings → Privacy & data → Delete all data and encrypted keys**.
 
 ## Known gaps and next steps
 
 - **Not yet tested on a device or emulator:** onboarding flow, Room persistence across process restarts, Android Keystore round-trip, streaming UI rendering, and dark/light theme visuals.
-- **Not yet tested against live APIs:** real OpenAI and Gemini keys.
-- **Next automated improvements:** Robolectric/Room DAO tests, `ProviderRouter` & `AssistantViewModel` unit tests (after introducing repository interfaces), and Milestone 5 adapters (Ollama local-network endpoint, OpenRouter, Anthropic).
+- **Not yet tested against live APIs:** real OpenAI, Gemini, Anthropic, OpenRouter, and Ollama servers.
 - **Assets & legal:** IBM Plex Sans / Mono OFL fonts are not bundled yet (system sans/mono fallback is active); "Momo" trademark clearance and v1 artwork license remain open maintainer questions.
+- **Ready for `v0.1.0` pre-release:** Push `main` to GitHub, verify the **Android CI** workflow passes, then tag `v0.1.0` to trigger the **Release** workflow and generate the downloadable APK.
