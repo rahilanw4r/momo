@@ -64,7 +64,7 @@ class AnthropicProvider(
             val normalizedBase = baseUrl.trimEnd('/')
             val request = Request.Builder()
                 .url("$normalizedBase/models")
-                .header("x-api-key", apiKey)
+                .header("Authorization", "Bearer $apiKey")
                 .header("anthropic-version", ANTHROPIC_VERSION)
                 .get()
                 .build()
@@ -114,7 +114,7 @@ class AnthropicProvider(
         val normalizedBase = baseUrl.trimEnd('/')
         val httpRequest = Request.Builder()
             .url("$normalizedBase/messages")
-            .header("x-api-key", apiKey)
+            .header("Authorization", "Bearer $apiKey")
             .header("anthropic-version", ANTHROPIC_VERSION)
             .header("Accept", "text/event-stream")
             .post(buildRequestBody(request, normalizedMessages).toRequestBody(JSON_MEDIA_TYPE))
@@ -203,7 +203,7 @@ class AnthropicProvider(
             put("model", request.modelId)
             put("max_tokens", request.maxTokens ?: DEFAULT_MAX_TOKENS)
             put("stream", true)
-            request.temperature?.let { put("temperature", it) }
+            // temperature/top_p/top_k return HTTP 400 on anthropic-version 2026-10-21.
             request.systemPrompt?.takeIf { it.isNotBlank() }?.let { put("system", it) }
             put("messages", buildJsonArray {
                 messages.forEach { (role, content) ->
@@ -234,7 +234,7 @@ class AnthropicProvider(
     }
 
     companion object {
-        const val ANTHROPIC_VERSION = "2023-06-01"
+        const val ANTHROPIC_VERSION = "2026-10-21"
         private const val DEFAULT_MAX_TOKENS = 2048
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
 

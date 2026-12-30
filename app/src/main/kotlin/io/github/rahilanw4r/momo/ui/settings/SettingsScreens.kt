@@ -1,5 +1,6 @@
 package io.github.rahilanw4r.momo.ui.settings
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,9 +8,11 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -21,6 +24,8 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lan
 import androidx.compose.material.icons.outlined.Palette
@@ -28,7 +33,6 @@ import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -41,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -58,8 +63,10 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rahilanw4r.momo.BuildConfig
+import io.github.rahilanw4r.momo.core.designsystem.components.MomoButton
 import io.github.rahilanw4r.momo.core.designsystem.components.MomoCard
 import io.github.rahilanw4r.momo.core.designsystem.components.MomoMascot
+import io.github.rahilanw4r.momo.core.designsystem.components.MomoSectionHeader
 import io.github.rahilanw4r.momo.core.designsystem.theme.MomoSpacing
 import io.github.rahilanw4r.momo.core.designsystem.theme.MomoTheme
 import io.github.rahilanw4r.momo.core.model.DestinationType
@@ -80,14 +87,17 @@ fun SettingsRootScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
     ) {
-        TopAppBar(title = { Text("Settings") })
+        TopAppBar(
+            title = { Text("Settings") },
+            windowInsets = WindowInsets(0, 0, 0, 0),
+        )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = MomoSpacing.lg, vertical = MomoSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(MomoSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(MomoSpacing.md),
         ) {
             SettingsSection(title = "AI & Models") {
                 ListItem(
@@ -138,12 +148,7 @@ private fun SettingsSection(
     content: @Composable () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(MomoSpacing.xs)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = MomoSpacing.xs),
-        )
+        MomoSectionHeader(title = title)
         Surface(
             shape = MaterialTheme.shapes.medium,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -165,9 +170,11 @@ fun ProvidersScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text("AI providers") },
+                windowInsets = WindowInsets(0, 0, 0, 0),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
@@ -220,11 +227,17 @@ fun ProvidersScreen(
                             ) {
                                 Text(provider.displayName)
                                 if (provider.isDefault) {
-                                    Text(
-                                        text = "Default",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                    )
+                                    Surface(
+                                        shape = MaterialTheme.shapes.small,
+                                        color = MaterialTheme.colorScheme.primaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    ) {
+                                        Text(
+                                            text = "Default",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                        )
+                                    }
                                 }
                             }
                         },
@@ -276,17 +289,76 @@ fun ProviderConfigScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val editor = state.editor
     var revealKey by remember { mutableStateOf(false) }
+    var showAdvancedEndpoint by remember(editor.type) {
+        mutableStateOf(editor.type == ProviderType.OLLAMA)
+    }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text(if (editor.editingId == null) "Add provider" else "Edit provider") },
+                windowInsets = WindowInsets(0, 0, 0, 0),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
                     }
                 },
+                actions = {
+                    val editingId = editor.editingId
+                    if (editingId != null) {
+                        IconButton(
+                            onClick = {
+                                viewModel.deleteProvider(editingId)
+                                onBack()
+                            },
+                        ) {
+                            Icon(
+                                Icons.Outlined.DeleteOutline,
+                                contentDescription = "Delete provider",
+                                tint = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
+                },
             )
+        },
+        bottomBar = {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 2.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .imePadding(),
+            ) {
+                Column {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = MomoSpacing.lg, vertical = MomoSpacing.md),
+                        horizontalArrangement = Arrangement.spacedBy(MomoSpacing.sm),
+                    ) {
+                        OutlinedButton(
+                            onClick = viewModel::testEditorConnection,
+                            enabled = !editor.isTesting,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            if (editor.isTesting) {
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            } else {
+                                Text("Test connection")
+                            }
+                        }
+                        MomoButton(
+                            onClick = { viewModel.saveEditorProvider(onSaved = onBack) },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Save")
+                        }
+                    }
+                }
+            }
         },
     ) { padding ->
         Column(
@@ -294,10 +366,10 @@ fun ProviderConfigScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(MomoSpacing.lg),
+                .padding(horizontal = MomoSpacing.lg, vertical = MomoSpacing.md),
             verticalArrangement = Arrangement.spacedBy(MomoSpacing.md),
         ) {
-            Text("Provider type", style = MaterialTheme.typography.titleMedium)
+            MomoSectionHeader(title = "Provider")
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(MomoSpacing.sm),
                 verticalArrangement = Arrangement.spacedBy(MomoSpacing.xs),
@@ -314,31 +386,7 @@ fun ProviderConfigScreen(
             OutlinedTextField(
                 value = editor.displayName,
                 onValueChange = viewModel::updateEditorDisplayName,
-                label = { Text("Name") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            OutlinedTextField(
-                value = editor.baseUrl,
-                onValueChange = viewModel::updateEditorBaseUrl,
-                label = { Text("Base URL") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            if (editor.baseUrl.trim().startsWith("http://", ignoreCase = true)) {
-                Text(
-                    text = "Warning: unencrypted http:// URL. Android blocks cleartext HTTP by default; use HTTPS or a reverse proxy on your LAN.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MomoTheme.extended.attention,
-                )
-            }
-
-            OutlinedTextField(
-                value = editor.modelId,
-                onValueChange = viewModel::updateEditorModelId,
-                label = { Text("Model ID") },
+                label = { Text("Display name") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -350,10 +398,13 @@ fun ProviderConfigScreen(
                     Text(
                         when {
                             !editor.type.requiresApiKey -> "API key (optional)"
-                            editor.hasSavedKey -> "API key (leave blank to keep saved key)"
+                            editor.hasSavedKey -> "API key (blank keeps saved key)"
                             else -> "API key"
                         },
                     )
+                },
+                supportingText = {
+                    Text(editor.type.keyHelpHint)
                 },
                 singleLine = true,
                 visualTransformation = if (revealKey) VisualTransformation.None else PasswordVisualTransformation(),
@@ -368,8 +419,75 @@ fun ProviderConfigScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
 
+            OutlinedTextField(
+                value = editor.modelId,
+                onValueChange = viewModel::updateEditorModelId,
+                label = { Text("Model ID") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(MomoSpacing.xs)) {
+                Text(
+                    text = "Latest models",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(MomoSpacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(MomoSpacing.xs),
+                ) {
+                    editor.type.suggestedModels.forEach { model ->
+                        SuggestionChip(
+                            onClick = { viewModel.updateEditorModelId(model) },
+                            label = { Text(model, style = MaterialTheme.typography.labelMedium) },
+                        )
+                    }
+                }
+            }
+
+            // Advanced endpoint section (collapsed by default for cloud providers).
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showAdvancedEndpoint = !showAdvancedEndpoint }
+                    .padding(vertical = MomoSpacing.xs),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Advanced endpoint",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Icon(
+                    if (showAdvancedEndpoint) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            AnimatedVisibility(visible = showAdvancedEndpoint) {
+                Column(verticalArrangement = Arrangement.spacedBy(MomoSpacing.xs)) {
+                    OutlinedTextField(
+                        value = editor.baseUrl,
+                        onValueChange = viewModel::updateEditorBaseUrl,
+                        label = { Text("Base URL") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (editor.baseUrl.trim().startsWith("http://", ignoreCase = true)) {
+                        Text(
+                            text = "Warning: unencrypted http:// URL. Android blocks cleartext HTTP by default; use HTTPS or a LAN reverse proxy.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MomoTheme.extended.attention,
+                        )
+                    }
+                }
+            }
+
             Text(
-                text = "Keys are encrypted at rest using Android Keystore (AES-256-GCM) and never logged.",
+                text = "Keys are encrypted at rest with Android Keystore (AES-256-GCM) and never logged.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -395,42 +513,6 @@ fun ProviderConfigScreen(
                     )
                 }
             }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(MomoSpacing.sm),
-            ) {
-                OutlinedButton(
-                    onClick = viewModel::testEditorConnection,
-                    enabled = !editor.isTesting,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    if (editor.isTesting) {
-                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                    } else {
-                        Text("Test connection")
-                    }
-                }
-                Button(
-                    onClick = { viewModel.saveEditorProvider(onSaved = onBack) },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text("Save")
-                }
-            }
-
-            val editingId = editor.editingId
-            if (editingId != null) {
-                TextButton(
-                    onClick = {
-                        viewModel.deleteProvider(editingId)
-                        onBack()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text("Delete provider and key", color = MaterialTheme.colorScheme.error)
-                }
-            }
         }
     }
 }
@@ -445,9 +527,11 @@ fun PrivacySettingsScreen(
     var confirmClearAll by remember { mutableStateOf(false) }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text("Privacy & data") },
+                windowInsets = WindowInsets(0, 0, 0, 0),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
@@ -521,9 +605,11 @@ fun GeneralSettingsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text("Appearance") },
+                windowInsets = WindowInsets(0, 0, 0, 0),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
@@ -576,9 +662,11 @@ fun GeneralSettingsScreen(
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text("About Momo") },
+                windowInsets = WindowInsets(0, 0, 0, 0),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")

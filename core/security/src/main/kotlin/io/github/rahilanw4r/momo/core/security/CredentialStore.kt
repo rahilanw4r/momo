@@ -18,6 +18,7 @@ object SecretRedactor {
     private val patterns = listOf(
         Regex("sk-[A-Za-z0-9_-]{12,}"),
         Regex("AIza[0-9A-Za-z_-]{20,}"),
+        Regex("AQ\\.[0-9A-Za-z_-]{20,}"),
         Regex("(?i)(bearer\\s+)[A-Za-z0-9._-]+"),
         Regex("(?i)(api[_-]?key[\"']?\\s*[:=]\\s*[\"']?)[A-Za-z0-9._-]+"),
     )
@@ -31,8 +32,9 @@ object SecretRedactor {
         }
         result = patterns[0].replace(result, "[REDACTED_KEY]")
         result = patterns[1].replace(result, "[REDACTED_KEY]")
-        result = patterns[2].replace(result) { "${it.groupValues[1]}[REDACTED]" }
+        result = patterns[2].replace(result, "[REDACTED_KEY]")
         result = patterns[3].replace(result) { "${it.groupValues[1]}[REDACTED]" }
+        result = patterns[4].replace(result) { "${it.groupValues[1]}[REDACTED]" }
         return result
     }
 }
