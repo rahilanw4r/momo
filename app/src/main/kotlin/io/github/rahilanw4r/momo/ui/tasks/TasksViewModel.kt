@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.rahilanw4r.momo.agent.core.ApprovalRequest
+import io.github.rahilanw4r.momo.core.database.AgentTaskEntity
 import io.github.rahilanw4r.momo.core.database.TaskAuditEventEntity
 import io.github.rahilanw4r.momo.core.database.TaskStepEntity
 import io.github.rahilanw4r.momo.core.model.AgentTask
@@ -40,6 +41,9 @@ class TasksViewModel @Inject constructor(
 
     fun observeTask(taskId: String): Flow<AgentTask?> =
         taskRepository.observeById(taskId)
+
+    fun observeTaskEntity(taskId: String): Flow<AgentTaskEntity?> =
+        taskRepository.observeEntity(taskId)
 
     fun observeSteps(taskId: String): Flow<List<TaskStepEntity>> =
         taskRepository.observeSteps(taskId)

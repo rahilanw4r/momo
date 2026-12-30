@@ -9,43 +9,43 @@ Status vocabulary: `Not Started` · `In Progress` · `Blocked` · `Implemented` 
 
 | Layer | Meaning | Current state |
 |---|---|---|
-| **Automated CI / local JVM verification** | Gradle compiles debug & release variants across `13` modules, runs JVM unit, router, parser, planner, agent, & `MockWebServer` tests, runs Android Lint, and builds `app-debug.apk`. | **Passing locally** (`58/58` tests, lint clean, 19 MB debug APK). |
+| **Automated CI / local JVM verification** | Gradle compiles debug & release variants across `13` modules, runs JVM unit, router, parser, planner, recovery, notification, agent, & `MockWebServer` tests, runs Android Lint, and builds `app-debug.apk`. | **Passing locally** (`68/68` tests, lint clean, 19 MB debug APK). |
 | **Emulator / screenshot verification** | Running the app inside an Android emulator. | **Not performed** (no `emulator` binary, AVD, or attached device in this headless VM). |
-| **Manual physical-device testing** | Testing live API calls, Keystore round-trips, animations, haptics, and keyboard behavior on a real phone. | **Not yet re-performed** on latest `main`. |
+| **Manual physical-device testing** | Testing live API calls, WorkManager execution, notification permission prompts, process-death recovery, Keystore round-trips, animations, haptics, and keyboard behavior on a real phone. | **Not yet re-performed** on latest `main`. |
 
 ## Implemented architecture (`13` Gradle modules)
 
-- **Core:** `core:model`, `core:designsystem`, `core:database` (schema v2 with non-destructive `MIGRATION_1_2`), `core:datastore`, `core:security`
+- **Core:** `core:model`, `core:designsystem`, `core:database` (schema v3 with non-destructive `MIGRATION_1_2` and `MIGRATION_2_3`), `core:datastore`, `core:security`
 - **AI providers:** `ai:api` (incl. `ProviderRouter`), `ai:openai`, `ai:gemini`, `ai:anthropic` (`2026-10-21` + Bearer), `ai:openrouter`, `ai:ollama`
 - **Agent runtime:** `agent:core`
   - Contracts: `Agent`, `Planner`, `TaskExecutor`, `Tool`, `ToolRegistry`, `ApprovalManager`, `ExecutionPolicy`, `TaskRepository`, `ExecutionObserver`.
-  - `LlmPlanner`: provider-independent LLM-driven planner using `AIProvider.stream()`; extracts JSON (incl. fenced blocks), validates step count, rejects unknown tools and non-scalar arguments, ignores any model-supplied risk level, and never executes tools directly.
-  - Safe implementations: `DefaultToolRegistry`, `DefaultExecutionPolicy` (risk enforced strictly outside the AI model), `InMemoryApprovalManager` (SHA-256 argument binding, expiry TTL, replay prevention), `InMemoryTaskRepository`, `RecordingExecutionObserver`, `DefaultTaskExecutor` (populates canonical sorted `argumentsJson`, `reason`, and step callbacks).
+  - `LlmPlanner`: provider-independent LLM-driven planner using `AIProvider.stream()`; strict JSON extraction & validation, ignores any model-supplied risk level, never executes tools directly.
+  - `TaskRecoveryPolicy`: pure deterministic recovery engine (`SKIP_ALREADY_TERMINAL`, `SKIP_OWNED_BY_OTHER`, `WAIT_FOR_APPROVAL`, `EXPIRE_STALE_APPROVAL`, `RESUME_PLANNING`, `RESUME_SAFE_STEP`, `PAUSE_UNCERTAIN_SIDE_EFFECT`).
+  - Safe implementations: `DefaultToolRegistry`, `DefaultExecutionPolicy`, `InMemoryApprovalManager` (SHA-256 argument binding, expiry TTL, replay prevention), `InMemoryTaskRepository`, `RecordingExecutionObserver`, `DefaultTaskExecutor`.
   - Built-in reversible tools: `CalculatorTool` (`ExprParser`, zero `ScriptEngine`/shell) and `TextTransformTool`.
-  - Uncertain side-effect protection: non-idempotent tool failures transition to `PAUSED` (`PauseReason.UNCERTAIN_SIDE_EFFECT`) instead of blindly retrying.
   - Critical risk actions (`RiskLevel.CRITICAL`) are always denied autonomous execution.
-- **Database (`core:database` v2):**
-  - Tables: `conversations`, `messages`, `provider_configs`, `agent_tasks`, `task_steps`, `approval_requests`, `task_audit_events`.
-  - Non-destructive `MIGRATION_1_2` adds `task_steps`, `approval_requests`, and `task_audit_events` with `ForeignKey(onDelete = CASCADE)` to `agent_tasks`.
-  - `AgentTaskDao` uses `INSERT OR IGNORE` + explicit `UPDATE` queries (`updateState`) to prevent SQLite `INSERT OR REPLACE` cascade deletions.
-- **App (`app`):**
-  - `AgentModule` (Hilt DI): registers `CalculatorTool`, `TextTransformTool`, `DefaultExecutionPolicy`, `RoomApprovalManager`, and `RoomTaskRepository`.
-  - `RoomTaskRepository`: persists tasks, ordered plan steps, and `SecretRedactor`-sanitized audit events.
-  - `RoomApprovalManager`: persists argument-bound approval requests with SHA-256 fingerprint verification, 15-minute expiry TTL, one-shot decisions (no replay), and unconditional `CRITICAL` risk denial.
-  - `AgentRunner`: coordinates task creation -> `LlmPlanner` planning -> validated step persistence -> `DefaultTaskExecutor` execution -> approval decisions -> safe resumption (skipping already-completed steps) -> cancellation.
-  - `AssistantScreen` / `AssistantViewModel`: keeps ordinary chat separate; shows a compact `"Run as task"` chip above the composer when enabled with non-blank input to explicitly launch an agent task and open `TaskDetailsScreen`.
-  - `TasksScreen`, `TaskDetailsScreen`, `ApprovalScreen`: real persisted tasks with click-to-open details, chronological redacted audit timeline, step statuses/outputs, pending approval banner, and dedicated approval screen showing exact tool ID, canonical monospace arguments, risk badge, reason, expiry timestamp, and Approve / Reject / Cancel task controls.
-  - Upgraded `MarkdownParser.kt` & renderer: headings, paragraphs, bullet/numbered lists, blockquotes, horizontal rules, horizontally scrollable tables, fenced code blocks with language labels, multi-language syntax highlighting, and a 12,000-character plain fallback guard.
+- **Database (`core:database` v3):**
+  - Tables: `conversations`, `messages`, `provider_configs`, `agent_tasks` (with `ownerId`, `leaseExpiresAt`, `attemptCount`, `providerId` added via `MIGRATION_2_3`), `task_steps`, `approval_requests`, `task_audit_events`.
+  - Atomic SQLite lease queries: `claimLease(...)` and `releaseLease(...)` prevent concurrent duplicate worker execution while guaranteeing expired leases can recover after process death.
+- **Background execution & notifications (`app`):**
+  - `AgentTaskWorker` (`androidx.work:work-runtime-ktx:2.10.0`): unique WorkManager work per task (`momo-task-$taskId`, `ExistingWorkPolicy.KEEP`), `NetworkType.CONNECTED` constraint for planning, exponential backoff (15s), delegates all state validation & execution to `AgentRunner` via Hilt `@EntryPoint`.
+  - `AgentRunner`: Room is the single source of truth; workers always re-read Room, evaluate `TaskRecoveryPolicy`, claim an atomic lease, skip already-completed steps, and release the lease in `finally`.
+  - `MomoApplication.onCreate()`: runs lightweight `recoverOnStartup()` pass for non-terminal tasks with expired/absent leases.
+  - `TaskNotificationFormatter` & `TaskNotificationManager`: `IMPORTANCE_LOW` channel (`momo_tasks`), `POST_NOTIFICATIONS` permission check + `SecurityException` guard, `VISIBILITY_PRIVATE` lock-screen privacy, `SecretRedactor` sanitization, `Cancel` action via non-exported `TaskCancelReceiver` (`goAsync()`). **No notification Approve button** — tapping opens Momo for explicit `ApprovalScreen` review.
+- **UI (`app`):**
+  - `AssistantScreen` / `AssistantViewModel`: keeps ordinary chat separate; compact `"Run as task"` chip explicitly submits agent tasks via WorkManager.
+  - `TasksScreen`, `TaskDetailsScreen` (now displaying real `completed/total` step count, `Attempt N`, and live worker lease status), `ApprovalScreen` (SHA-256 argument binding, expiry, `CRITICAL` denial).
 
 ## Latest automated verification
 
 Command: `./gradlew testDebugUnitTest test lintDebug assembleDebug --no-daemon`
-Result: `BUILD SUCCESSFUL in 1m 59s` (412 tasks, exit code `0`)
+Result: `BUILD SUCCESSFUL in 1m 35s` (412 tasks, exit code `0`)
 
 | Test suite | Tests | Failures | Errors | Skipped |
 |---|---|---|---|---|
 | `agent:core` `AgentCoreTest` | 10 | 0 | 0 | 0 |
 | `agent:core` `LlmPlannerTest` | 5 | 0 | 0 | 0 |
+| `agent:core` `TaskRecoveryPolicyTest` | 7 | 0 | 0 | 0 |
 | `core:model` `DomainModelsTest` | 4 | 0 | 0 | 0 |
 | `core:designsystem` `MomoContrastTest` | 2 | 0 | 0 | 0 |
 | `core:security` `SecretRedactorTest` | 3 | 0 | 0 | 0 |
@@ -55,17 +55,20 @@ Result: `BUILD SUCCESSFUL in 1m 59s` (412 tasks, exit code `0`)
 | `ai:anthropic` `AnthropicProviderTest` | 4 | 0 | 0 | 0 |
 | `ai:openrouter` `OpenRouterProviderTest` | 1 | 0 | 0 | 0 |
 | `ai:ollama` `OllamaProviderTest` | 2 | 0 | 0 | 0 |
+| `app` `TaskNotificationFormatterTest` | 3 | 0 | 0 | 0 |
 | `app` `AssistantTextFormattingTest` | 3 | 0 | 0 | 0 |
 | `app` `MarkdownParserTest` | 4 | 0 | 0 | 0 |
-| **Total** | **58** | **0** | **0** | **0** |
+| **Total** | **68** | **0** | **0** | **0** |
 
 Artifact: `app/build/outputs/apk/debug/app-debug.apk` (19 MB)
 Lint report: `app/build/reports/lint-results-debug.html`
 
-## Background execution strategy & remaining limitations
+## Honest limitations & remaining work
 
-- **Current execution model:** `AgentRunner` executes inside a `SupervisorJob` coroutine scope (`Dispatchers.IO`) while the app process is alive. All task states, plan steps, approval requests, and audit events are persisted in Room v2 so tasks and history survive process recreation and can be resumed (skipping already-completed steps).
-- **Not yet implemented:** `WorkManager` deferrable execution, Android `ForegroundService` with ongoing notification and notification-action cancellation, MCP client (trust/allowlisting design only — no arbitrary external servers connected), Android automation backends, voice input/output, and on-device inference.
-- **External raster mascot images:** Not present in this environment; generated vector artwork from `brand/tools/generate.py` remains active.
-- **Bundled IBM Plex Sans / Mono OFL fonts:** Not yet added; system sans/mono fallbacks active.
+- **Emulator / physical device testing:** Not performed in this headless VM (no emulator binary, AVD, or attached device).
+- **WorkManager guarantees:** WorkManager handles deferrable/persistent execution and process restarts, but Android does not guarantee immediate start under Doze/battery restrictions.
+- **ForegroundService:** Not yet added; reserved for future long-running user-visible operations that genuinely require immediate continuous execution.
+- **Deep-link extra handling:** Task notifications pass `EXTRA_TASK_ID` to `MainActivity`; full navigation directly to `TaskDetailsRoute` from a cold-started notification tap can be wired next.
+- **MCP / Android automation / voice / on-device inference:** Planned, not yet implemented.
+- **Bundled IBM Plex fonts & external raster mascot assets:** Still using system sans/mono fallbacks and generated VectorDrawables.
 - **Local-network HTTP (Ollama):** Android blocks cleartext `http://` by default.

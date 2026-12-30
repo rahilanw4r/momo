@@ -39,13 +39,37 @@ class RoomTaskRepository @Inject constructor(
     override suspend fun getById(id: String): AgentTask? =
         dao.getById(id)?.toDomain()
 
+    suspend fun getEntity(id: String): AgentTaskEntity? =
+        dao.getById(id)
+
+    suspend fun getNonTerminalEntities(): List<AgentTaskEntity> =
+        dao.getNonTerminal()
+
     fun observeById(id: String): Flow<AgentTask?> =
         dao.observeAll().map { list -> list.firstOrNull { it.id == id }?.toDomain() }
+
+    fun observeEntity(id: String): Flow<AgentTaskEntity?> =
+        dao.observeAll().map { list -> list.firstOrNull { it.id == id } }
+
+    suspend fun insertNew(task: AgentTask, providerId: String?) {
+        dao.insert(task.toEntity(providerId = providerId))
+    }
+
+    suspend fun claimLease(id: String, ownerId: String, leaseExpiresAt: Long, now: Long = System.currentTimeMillis()): Boolean =
+        dao.claimLease(id, ownerId, leaseExpiresAt, now) > 0
+
+    suspend fun releaseLease(id: String, ownerId: String, now: Long = System.currentTimeMillis()) {
+        dao.releaseLease(id, ownerId, now)
+    }
+
+    suspend fun clearLease(id: String, now: Long = System.currentTimeMillis()) {
+        dao.clearLease(id, now)
+    }
 
     override suspend fun upsert(task: AgentTask) {
         val existing = dao.getById(task.id)
         if (existing == null) {
-            dao.insert(task.toEntity())
+            dao.insert(task.toEntity(providerId = null))
         } else {
             dao.updateState(
                 id = task.id,
@@ -163,7 +187,7 @@ class RoomTaskRepository @Inject constructor(
         updatedAt = updatedAt,
     )
 
-    private fun AgentTask.toEntity() = AgentTaskEntity(
+    private fun AgentTask.toEntity(providerId: String? = null) = AgentTaskEntity(
         id = id,
         instruction = instruction,
         status = status.name,
@@ -172,5 +196,6 @@ class RoomTaskRepository @Inject constructor(
         verified = verified,
         createdAt = createdAt,
         updatedAt = updatedAt,
+        providerId = providerId,
     )
 }

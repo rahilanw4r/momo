@@ -66,6 +66,10 @@ data class AgentTaskEntity(
     val verified: Boolean,
     val createdAt: Long,
     val updatedAt: Long,
+    val ownerId: String? = null,
+    val leaseExpiresAt: Long? = null,
+    val attemptCount: Int = 0,
+    val providerId: String? = null,
 )
 
 @Entity(

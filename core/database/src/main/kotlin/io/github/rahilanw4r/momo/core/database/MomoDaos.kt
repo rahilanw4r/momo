@@ -86,6 +86,9 @@ interface AgentTaskDao {
     @Query("SELECT * FROM agent_tasks WHERE id = :id")
     suspend fun getById(id: String): AgentTaskEntity?
 
+    @Query("SELECT * FROM agent_tasks WHERE status NOT IN ('COMPLETED', 'FAILED', 'CANCELLED') ORDER BY updatedAt ASC")
+    suspend fun getNonTerminal(): List<AgentTaskEntity>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(task: AgentTaskEntity)
 
@@ -97,6 +100,29 @@ interface AgentTaskDao {
         verified: Boolean,
         updatedAt: Long,
     )
+
+    @Query(
+        """
+        UPDATE agent_tasks
+        SET ownerId = :ownerId, leaseExpiresAt = :leaseExpiresAt, attemptCount = attemptCount + 1, updatedAt = :now
+        WHERE id = :id
+          AND status NOT IN ('COMPLETED', 'FAILED', 'CANCELLED')
+          AND (ownerId IS NULL OR ownerId = :ownerId OR leaseExpiresAt IS NULL OR leaseExpiresAt < :now)
+        """,
+    )
+    suspend fun claimLease(id: String, ownerId: String, leaseExpiresAt: Long, now: Long): Int
+
+    @Query(
+        """
+        UPDATE agent_tasks
+        SET ownerId = NULL, leaseExpiresAt = NULL, updatedAt = :now
+        WHERE id = :id AND ownerId = :ownerId
+        """,
+    )
+    suspend fun releaseLease(id: String, ownerId: String, now: Long): Int
+
+    @Query("UPDATE agent_tasks SET ownerId = NULL, leaseExpiresAt = NULL, updatedAt = :now WHERE id = :id")
+    suspend fun clearLease(id: String, now: Long)
 
     @Query("DELETE FROM agent_tasks WHERE id = :id")
     suspend fun deleteById(id: String)
