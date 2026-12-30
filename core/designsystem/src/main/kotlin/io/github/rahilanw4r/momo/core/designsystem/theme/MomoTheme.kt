@@ -194,14 +194,6 @@ object MomoSpacing {
     val maxReadingWidth = 640.dp
 }
 
-object MomoMotion {
-    const val SHORT_MS = 120
-    const val MEDIUM_MS = 240
-    const val LONG_MS = 360
-    const val TRANSFORM_TO_ACTIVE_MS = 600
-    const val TRANSFORM_TO_COZY_MS = 360
-}
-
 object MomoTheme {
     val extended: MomoExtendedColors
         @Composable get() = LocalMomoExtendedColors.current
