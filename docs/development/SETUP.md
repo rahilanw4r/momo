@@ -2,6 +2,8 @@
 
 ## Current status
 
+Project: **Momo**, at https://github.com/rahilanw4r/Momo. Task IDs keep their `OD-` prefix (see [ADR-008](../decisions/ADR-008-product-rename-to-momo.md)).
+
 The repository currently contains product and engineering specifications. The Android Gradle application foundation is the first implementation milestone and has not yet been delivered.
 
 ## Planned prerequisites

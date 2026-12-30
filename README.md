@@ -1,23 +1,54 @@
-# OpenDive
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo/momo-logo-dark.svg">
+    <img src="brand/logo/momo-logo-light.svg" alt="Momo" width="360">
+  </picture>
+</p>
 
-**Your phone. Your AI. Your control.**
+<p align="center"><strong>Your little AI companion.</strong><br>An open-source personal AI agent for Android.</p>
 
-[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-0B5D66)](LICENSE)
-
-OpenDive is an open-source Android AI agent. The goal is an app that takes an instruction, plans it, carries it out on your phone through mechanisms you have approved, checks the result, and tells you what happened.
+<p align="center"><a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-136B64" alt="License: Apache 2.0"></a></p>
 
 > [!IMPORTANT]
-> **Project status: specification stage.** There is no Android app, APK, or Gradle project yet. Everything below describes what will be built. The next step is [Milestone 1](#roadmap).
+> **Momo is not usable yet.** The project is at the specification and design stage: there is no app, APK, or Gradle project. This page describes what is being built.
 
-[Status](#feature-status) · [Architecture](#architecture) · [Privacy and security](#privacy-and-security) · [Design](#brand-and-interface) · [Build](#installation-and-build) · [Implementation guide](#implementation-guide-for-ai-agents-and-contributors) · [Contributing](#contributing)
+[What it is](#what-momo-is) · [Meet Momo](#meet-momo) · [Capabilities](#feature-status) · [Architecture](#architecture) · [Privacy](#privacy-and-security) · [Build](#installation-and-build) · [Contribute](#contributing)
 
-## Vision and mission
+## What Momo is
 
-**Vision:** your phone does the tedious parts for you, using the AI you choose, without you giving up control of it.
+A tiny steamed dumpling that lives on your phone. You tell it what you need, by text or voice. It answers, or makes a plan, asks before anything sensitive, does the steps Android allows, checks the result, and tells you what happened.
 
-**Mission:** build an auditable Android agent in the open, where the model proposes and the application decides what is allowed.
+**The problem:** AI chats can explain how to do something on your phone, but you still tap through the apps yourself. Existing automation is often fragile, opaque, or tied to one AI vendor. Momo aims to do the work with the model you choose, where you can see and stop it.
 
-An agent is more than a chatbot. When OpenDive has an authorised way to do something, it should do it rather than explain how. When it does not, it should say so and hand the step to you.
+## Meet Momo
+
+| Cozy Momo | Active Momo |
+|:---:|:---:|
+| <img src="brand/mascot/momo-cozy-light.svg" alt="Cozy Momo, a smiling cream dumpling" width="200"> | <img src="brand/mascot/momo-active-light.svg" alt="Active Momo with headphones and a teal digital face" width="200"> |
+| Chatting, listening, waiting for you | Working on a task |
+
+Same character, two forms. When a task starts, Momo glows, steams, and puts on its headphones. When it finishes, the dumpling is back.
+
+<img src="brand/transformation/momo-transformation-light.svg" alt="Five-frame transformation from Cozy to Active Momo">
+
+See all [twelve expressions](docs/design/MASCOT.md#expressions).
+
+## How it will work
+
+```mermaid
+flowchart LR
+    A["You ask"] --> B["Momo plans"]
+    B --> C{"Sensitive?"}
+    C -- yes --> D["You approve or reject"]
+    C -- no --> E["Act: one step"]
+    D -- approve --> E
+    D -- reject --> H["Report"]
+    E --> F["Check result"]
+    F -- more steps --> C
+    F -- done or blocked --> H
+```
+
+Tasks move through `CREATED`, `QUEUED`, `PLANNING`, `WAITING_FOR_APPROVAL`, `EXECUTING`, `VERIFYING`, `PAUSED`, `COMPLETED`, `FAILED`, and `CANCELLED`.
 
 ## Documentation
 
@@ -31,6 +62,7 @@ An agent is more than a chatbot. When OpenDive has an authorised way to do somet
 | Local environment | [Development Setup](docs/development/SETUP.md) |
 | Identity and writing style | [Brand Identity](docs/design/BRAND_IDENTITY.md) |
 | Mascot | [Mascot](docs/design/MASCOT.md) |
+| Artwork | [Brand assets](brand/README.md) |
 | Navigation | [Navigation](docs/design/NAVIGATION.md) |
 | Compose tokens and components | [Design System](docs/design/DESIGN_SYSTEM.md) |
 | Screen by screen | [Screen Specification](docs/design/SCREEN_SPECIFICATION.md) |
@@ -46,12 +78,13 @@ An agent is more than a chatbot. When OpenDive has an authorised way to do somet
 
 | Feature | Status | Milestone |
 |---|---|---|
-| Streaming chat with saved conversations | Planned | 1 |
+| Streaming text chat with saved conversations | Planned | 1 |
 | OpenAI and Gemini providers, encrypted keys | Planned | 1 |
 | App launch and supported Android intents | Planned | 2 |
 | Permission setup and screen observation evaluation | Planned | 2 |
 | Accessibility-based interaction (tap, scroll, swipe, type) | Planned, pending feasibility and policy review | 2 |
-| Planning, approvals, verification, recovery | Planned | 3 |
+| Multi-step planning, approvals, verification | Planned | 3 |
+| Task history, pause, resume, cancel, audit trail | Planned | 3 |
 | Voice input and output | Planned | 4 |
 | Background execution, task queue, scheduled work | Planned | 4 |
 | Virtual-display execution | Experimental, not started | 4, gated research |
@@ -61,16 +94,7 @@ An agent is more than a chatbot. When OpenDive has an authorised way to do somet
 | Anthropic and OpenRouter adapters | Planned (design only in requirements) | Unscheduled |
 | Context-aware assistance and suggestions | Planned | Unscheduled |
 
-**Implemented today: nothing in the app.** The repository contains specifications and policies.
-
-## How it will work
-
-```text
-instruction → understand → plan → validate → approve (if needed)
-            → execute one action → observe → verify → continue, recover, or report
-```
-
-Tasks move through `CREATED`, `QUEUED`, `PLANNING`, `WAITING_FOR_APPROVAL`, `EXECUTING`, `VERIFYING`, `PAUSED`, `COMPLETED`, `FAILED`, and `CANCELLED`. Each has a [distinct appearance](docs/design/DESIGN_SYSTEM.md#task-states).
+**Implemented today: nothing in the app.** The repository contains specifications, policies, and brand artwork.
 
 ## Architecture
 
@@ -118,11 +142,11 @@ SDK levels and library versions will be pinned in the Gradle version catalog dur
 
 Planned capabilities: launching apps, observing the screen with consent, and tapping, scrolling, swiping, and typing where a backend supports it.
 
-OpenDive **cannot** offer unrestricted or hidden control of your phone:
+Momo **cannot** offer unrestricted or hidden control of your phone:
 
 | Area | Limitation |
 |---|---|
-| AccessibilityService | Must be enabled by you. Android can block it for sideloaded apps until restricted settings are allowed, and Android 17's [Advanced Protection](https://thehackernews.com/2026/10/android-17-advanced-protection-locks.html) revokes it for apps that are not accessibility tools. OpenDive will not claim to be one. |
+| AccessibilityService | Must be enabled by you. Android can block it for sideloaded apps until restricted settings are allowed, and Android 17's [Advanced Protection](https://thehackernews.com/2026/10/android-17-advanced-protection-locks.html) revokes it for apps that are not accessibility tools. Momo will not claim to be one. |
 | Google Play | [Play policy](https://support.google.com/googleplay/android-developer/answer/10964491) prohibits non-accessibility-tool apps from using the Accessibility API to plan and act autonomously. Play is not a release target. |
 | Screen capture | MediaProjection needs your consent, is visibly indicated, and cannot control touches. Protected windows appear blank. |
 | Background execution | Limited by foreground service rules, Doze, and manufacturer battery management. Schedules can be delayed. |
@@ -146,39 +170,23 @@ OpenDive **cannot** offer unrestricted or hidden control of your phone:
 
 These are design commitments. No security or privacy audit has happened. See [SECURITY.md](SECURITY.md) and [PRIVACY.md](PRIVACY.md).
 
-## Brand and interface
+## Interface
 
-OpenDive's look is calm and flat: a deep teal (**Tide**) for actions, amber (**Buoy**) only when the agent needs you, IBM Plex type, and no decorative gradients or glows.
-
-**Fathom**, a chambered nautilus, is the proposed mascot. Its hood lowers when it is waiting for your permission.
-
-![Concept sketches of Fathom in seven states](docs/design/assets/fathom-states-concept.svg)
-
-*Concept sketch, not final artwork.*
-
-### Navigation
+A warm, restrained design: cream surfaces, charcoal type, muted teal for actions, IBM Plex, light and dark themes.
 
 | Assistant | Tasks | Automations | Settings |
 |---|---|---|---|
-| Conversation, model choice, active task | Running, queued, past work | Routines and triggers | Providers, models, privacy, permissions |
+| Talk to Momo, pick a model, watch the active task | Running, queued, past work | Routines and triggers | Providers, models, privacy, permissions |
 
-Models live in Settings, with a quick selector on the Assistant screen. See [Navigation](docs/design/NAVIGATION.md) for the reasoning.
-
-## Screenshots
-
-No screenshots exist because the app has not been built. These will be captured from real builds:
-
-| Assistant | Task details | Approval | Settings |
-|---|---|---|---|
-| *Not yet available* | *Not yet available* | *Not yet available* | *Not yet available* |
+Models are managed in Settings, with a quick selector on Assistant. No screenshots yet: they will come from real builds.
 
 ## Installation and build
 
 There is nothing to install or build yet. Once OD-001 and OD-002 are done, the expected commands are:
 
 ```bash
-git clone https://github.com/rahilanw4r/opendive.git
-cd opendive
+git clone https://github.com/rahilanw4r/Momo.git
+cd Momo
 ./gradlew assembleDebug
 ./gradlew testDebugUnitTest
 ./gradlew lintDebug
@@ -205,7 +213,7 @@ Full detail: [Roadmap](docs/product/ROADMAP.md).
 
 This section is the handoff for Antigravity and anyone else writing code.
 
-**Read in this order:** [PRD](docs/product/PRD.md) → [Architecture](docs/engineering/ARCHITECTURE.md) → [ADRs](docs/decisions/) → [Task backlog](docs/engineering/DEVELOPMENT_TASKS.md) → the design documents for the screen you are building.
+**Read in this order:** [PRD](docs/product/PRD.md) → [Architecture](docs/engineering/ARCHITECTURE.md) → [ADRs](docs/decisions/) → [Task backlog](docs/engineering/DEVELOPMENT_TASKS.md) → the design documents for the screen you are building, including [Mascot](docs/design/MASCOT.md).
 
 **If documents disagree:** ADRs win, then Architecture, then PRD, then Roadmap and backlog, then design documents. Report the conflict instead of picking silently.
 
@@ -221,6 +229,7 @@ This section is the handoff for Antigravity and anyone else writing code.
 8. Preserve the privacy and security requirements.
 9. Run the build, tests, and lint, and **report the actual results**, including failures and anything not tested.
 10. Update the feature status table only when the [definition of Implemented](#feature-status) is met.
+11. Use the artwork in [`brand/`](brand/README.md). Call the product **Momo**, with no suffix.
 
 **Milestone 1 is accepted when** the app installs and launches on the declared Android range; navigation and chat work; OpenAI and Gemini work with your own keys; responses stream and cancel; providers switch without restart; keys are protected at rest; conversations survive process restarts; invalid keys and network failures are handled; CI builds, tests, and lints; and at least one physical device has been tested.
 
@@ -228,7 +237,7 @@ This section is the handoff for Antigravity and anyone else writing code.
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Open an issue before a substantial feature or architecture change.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Open an [issue](https://github.com/rahilanw4r/Momo/issues) before a substantial feature or architecture change. Design and documentation help is welcome now.
 
 ## Reporting a security issue
 
@@ -236,13 +245,13 @@ Do not open a public issue for an exploitable vulnerability. Follow [SECURITY.md
 
 ## Open questions for maintainers
 
-1. Which milestone should Automations belong to? It has no task IDs or functional requirements yet.
-2. What are the minimum and target SDK levels, and the application ID?
-3. Is the proposed identity (palette, type, Fathom) approved? Under which licence should artwork be released?
-4. Has "OpenDive" been checked for conflicts? OpenAI's recent Skydive is a similar name in the same field, and [OpenDroid](https://github.com/yashab-cyber/opendroid) has a similar name and tagline.
+1. Is the v1 Momo artwork approved, and under which licence?
+2. Has "Momo" been cleared? It is a widely used name with existing software trademark registrations.
+3. What application ID and minimum and target SDK? Proposed ID: `io.github.rahilanw4r.momo` (not yet set).
+4. Which milestone do Automations belong to? It has no task IDs or requirements yet.
 5. Should the proposed [approval protections](docs/design/SCREEN_SPECIFICATION.md#13-approval-and-confirmation-m3) become an ADR?
-6. Should `PAUSED` carry a reason (user, needs input, handoff, uncertain action) in the domain model?
-7. How will local-network HTTP be handled? Android blocks cleartext by default and its configuration cannot allow just private address ranges.
+6. Should `PAUSED` carry a reason (user, needs input, handoff, uncertain action)?
+7. How will local-network HTTP be handled? Android blocks cleartext by default and cannot allow just private address ranges.
 8. Will the project register for Android developer verification?
 
 ## License

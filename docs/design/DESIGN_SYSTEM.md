@@ -1,49 +1,53 @@
-# OpenDive Design System (Jetpack Compose)
+# Momo Design System (Jetpack Compose)
 
 Status: **Planned** for `core/designsystem` (OD-004). This file is the source of truth for visual values.
 
-Related: [Brand Identity](BRAND_IDENTITY.md) · [Navigation](NAVIGATION.md) · [Screens](SCREEN_SPECIFICATION.md)
+Related: [Mascot](MASCOT.md) · [Brand Identity](BRAND_IDENTITY.md) · [Navigation](NAVIGATION.md) · [Screens](SCREEN_SPECIFICATION.md)
 
 ## Theme structure
 
 ```kotlin
 @Composable
-fun OpenDiveTheme(
+fun MomoTheme(
     themeMode: ThemeMode = ThemeMode.System, // System, Light, Dark
     useDynamicColor: Boolean = false,        // opt-in, Android 12+
     content: @Composable () -> Unit
 )
 ```
 
-Build on Material 3. Add colours Material lacks (success, attention aliases) through a `CompositionLocal`, for example `OpenDiveTheme.extended.success`. Feature modules use tokens only, never literal colours, sizes, or durations.
+Build on Material 3. Add colours Material lacks (success, attention aliases) through a `CompositionLocal`, for example `MomoTheme.extended.success`. Feature modules use tokens only, never literal colours, sizes, or durations.
 
 Dynamic colour is off by default to keep the identity. If enabled, success, attention, and error colours stay fixed so task states keep their meaning.
 
-## Colour roles
+## Colour
+
+Cream is the light surface family, charcoal carries type and Momo's display, teal is the accent.
 
 | Role | Light | Dark |
 |---|---|---|
-| primary / onPrimary | `#0B5D66` / `#FFFFFF` | `#83D2DA` / `#00363C` |
-| primaryContainer / on | `#CDE8E9` / `#052F35` | `#004F58` / `#CDE8E9` |
-| secondary / onSecondary | `#48636C` / `#FFFFFF` | `#AFCBD4` / `#1A343C` |
-| secondaryContainer / on | `#D6E4E9` / `#15272D` | `#314A53` / `#D6E4E9` |
-| tertiary (Buoy) / on | `#8A4A00` / `#FFFFFF` | `#FFB86B` / `#492900` |
+| primary / onPrimary | `#136B64` / `#FFFFFF` | `#7FD8CF` / `#003733` |
+| primaryContainer / on | `#CDEBE7` / `#06302C` | `#0D514B` / `#CDEBE7` |
+| secondary / onSecondary | `#505C61` / `#FFFFFF` | `#B8C6CB` / `#233135` |
+| secondaryContainer / on | `#DDE5E7` / `#171F22` | `#39474C` / `#DDE5E7` |
+| tertiary (attention) / on | `#8A4A00` / `#FFFFFF` | `#FFB86B` / `#492900` |
 | tertiaryContainer / on | `#FFDDB5` / `#2C1600` | `#693C00` / `#FFDDB5` |
 | error / onError | `#B3261E` / `#FFFFFF` | `#F2B8B5` / `#601410` |
 | errorContainer / on | `#F9DEDC` / `#410E0B` | `#8C1D18` / `#F9DEDC` |
 | success / onSuccess (extended) | `#2E6B3F` / `#FFFFFF` | `#94D5A1` / `#00391A` |
 | successContainer / on (extended) | `#CFEBD3` / `#0B2E16` | `#14522A` / `#CFEBD3` |
-| background, surface | `#F5F7F7` | `#0F1416` |
-| surfaceContainerLowest | `#FFFFFF` | `#090F11` |
-| surfaceContainerLow | `#EEF2F2` | `#171D1F` |
-| surfaceContainer | `#E8EDED` | `#1B2123` |
-| surfaceContainerHigh | `#E1E8E8` | `#252B2D` |
-| onSurface | `#151C1E` | `#DEE3E5` |
-| onSurfaceVariant | `#41494C` | `#BFC8CA` |
-| outline | `#6F797C` | `#899295` |
-| outlineVariant | `#BFC8CA` | `#3F484B` |
+| background, surface | `#FBF7EF` | `#141617` |
+| surfaceContainerLowest | `#FFFFFF` | `#0F1112` |
+| surfaceContainerLow | `#F6F1E7` | `#191C1D` |
+| surfaceContainer | `#F1EBDF` | `#1E2223` |
+| surfaceContainerHigh | `#EAE3D6` | `#282D2F` |
+| onSurface | `#22272B` | `#E8E6E1` |
+| onSurfaceVariant | `#4A5156` | `#C3C7C9` |
+| outline | `#6E767A` | `#8D9498` |
+| outlineVariant | `#D5CEC0` | `#41484B` |
 
 Cards use `surfaceContainerLowest` in light and `surfaceContainer` in dark.
+
+Mascot-only colours, never used for UI state: cream `#F8ECD6`, shade `#EDD7B1`, coral `#F29A8A`, display teal `#5FD0C6`.
 
 Text pairs must meet 4.5:1, and large text and meaningful icons 3:1. Add a unit test that computes contrast for every text pair.
 
@@ -86,6 +90,7 @@ Prefer tonal separation and 1 dp `outlineVariant` borders. Shadows only for shee
 | short | 120 ms | Press, selection |
 | medium | 240 ms | Expand and collapse, state change |
 | long | 360 ms | Screen transitions |
+| transform | 600 ms | Cozy to Active ([Mascot](MASCOT.md#transformation)); 360 ms back |
 
 Use Material standard easing. Indeterminate indicators run only while an operation is really in flight. Honour the system animator scale.
 
@@ -93,10 +98,10 @@ Use Material standard easing. Indeterminate indicators run only while an operati
 
 | Component | Rules |
 |---|---|
-| `OdButton` | Filled for the one primary action, outlined or tonal for alternatives, text for low emphasis. Destructive uses `error`. |
-| `OdStopButton` | Outlined `error`, stop icon plus "Stop". Same place in the strip, Task details, and composer. |
-| `OdTextField` | Outlined, persistent label, supporting and error text. Secret fields are masked with a reveal control. |
-| `OdCard` | Medium shape, 16 dp padding, no nested cards. |
+| `MomoButton` | Filled for the one primary action, outlined or tonal for alternatives, text for low emphasis. Destructive uses `error`. |
+| `MomoStopButton` | Outlined `error`, stop icon plus "Stop". Same place in the strip, Task details, and composer. |
+| `MomoTextField` | Outlined, persistent label, supporting and error text. Secret fields are masked with a reveal control. |
+| `MomoCard` | Medium shape, 16 dp padding, no nested cards. Use only for a distinct object; lists use rows and dividers. |
 | `StatusPill` | Icon, text, and colour. Never colour alone. |
 | `DestinationChip` | "On device", "Local network · host", or "Cloud · provider". |
 | `UserMessage` | End-aligned, `primaryContainer`, large shape. |
@@ -106,6 +111,7 @@ Use Material standard easing. Indeterminate indicators run only while an operati
 | `ApprovalCard` | Buoy container; summary in the conversation with a **Review** button. |
 | `RiskLabel` | "Low", "Medium", "High", "Critical" in words with an icon. |
 | `Composer` | Text field, model-independent attach point, mic (only once voice ships), Send which becomes Stop while generating. |
+| `MomoMascot` | Takes a state and derives the form as in [Mascot](MASCOT.md). Fixed sizes 32, 64, and 160 dp. |
 | `EmptyState` | Illustration, one sentence, at most one action. |
 | `ErrorState` | What failed, why if known, retry or fix action, expandable details with secrets redacted. |
 

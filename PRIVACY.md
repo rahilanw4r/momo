@@ -1,6 +1,6 @@
 # Privacy
 
-OpenDive is intended to give users control over where their data is processed.
+Momo is intended to give users control over where their data is processed.
 
 ## Principles
 

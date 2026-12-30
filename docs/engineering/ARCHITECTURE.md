@@ -1,4 +1,4 @@
-# OpenDive Technical Architecture
+# Momo Technical Architecture
 
 ## 1. Architectural style
 
