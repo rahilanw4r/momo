@@ -1,18 +1,31 @@
 package io.github.rahilanw4r.momo.core.designsystem.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.EaseInOutSine
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -22,6 +35,7 @@ import androidx.compose.material.icons.outlined.StopCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -34,12 +48,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.rahilanw4r.momo.core.designsystem.theme.MomoMonoStyle
+import io.github.rahilanw4r.momo.core.designsystem.theme.MomoMotion
 import io.github.rahilanw4r.momo.core.designsystem.theme.MomoSpacing
+import io.github.rahilanw4r.momo.core.designsystem.theme.rememberReducedMotion
 import io.github.rahilanw4r.momo.core.model.DestinationType
 import io.github.rahilanw4r.momo.core.model.MascotState
 
@@ -60,6 +78,113 @@ fun MomoCard(
             modifier = Modifier.padding(MomoSpacing.lg),
             content = content,
         )
+    }
+}
+
+@Composable
+fun MomoButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val reducedMotion = rememberReducedMotion()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && !reducedMotion) 0.97f else 1f,
+        animationSpec = MomoMotion.springSnappy(),
+        label = "momo_btn_scale",
+    )
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        interactionSource = interactionSource,
+        modifier = modifier.graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        },
+        content = content,
+    )
+}
+
+@Composable
+fun MomoIconButton(
+    onClick: () -> Unit,
+    icon: ImageVector,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val reducedMotion = rememberReducedMotion()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && !reducedMotion) 0.9f else 1f,
+        animationSpec = MomoMotion.springSnappy(),
+        label = "momo_icon_btn_scale",
+    )
+    IconButton(
+        onClick = onClick,
+        interactionSource = interactionSource,
+        modifier = modifier.graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        },
+    ) {
+        Icon(imageVector = icon, contentDescription = contentDescription, tint = tint)
+    }
+}
+
+@Composable
+fun MomoSectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(horizontal = MomoSpacing.xs, vertical = MomoSpacing.xs),
+    )
+}
+
+/**
+ * Restrained 3-dot animated pulse indicator for pending AI replies.
+ */
+@Composable
+fun MomoLoadingIndicator(
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.primary,
+) {
+    val reducedMotion = rememberReducedMotion()
+    val transition = rememberInfiniteTransition(label = "momo_loading_dots")
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(3) { index ->
+            val alpha by if (reducedMotion) {
+                remember { mutableStateOf(0.75f) }
+            } else {
+                transition.animateFloat(
+                    initialValue = 0.28f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(600, delayMillis = index * 140, easing = EaseInOutSine),
+                        repeatMode = RepeatMode.Reverse,
+                    ),
+                    label = "dot_$index",
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(color.copy(alpha = alpha)),
+            )
+        }
     }
 }
 
@@ -174,7 +299,7 @@ fun EmptyState(
         )
         if (actionLabel != null && onAction != null) {
             Spacer(Modifier.height(MomoSpacing.lg))
-            Button(onClick = onAction) {
+            MomoButton(onClick = onAction) {
                 Text(actionLabel)
             }
         }

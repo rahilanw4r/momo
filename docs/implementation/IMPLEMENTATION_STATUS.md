@@ -10,41 +10,28 @@ Status vocabulary: `Not Started` · `In Progress` · `Blocked` · `Implemented` 
 | Layer | Meaning | Current state |
 |---|---|---|
 | **Automated CI / local JVM verification** | Gradle compiles debug & release variants, runs JVM unit, router & `MockWebServer` contract/regression tests, runs Android Lint, and builds `app-debug.apk`. | **Passing locally** (`39/39` tests, lint clean, 18 MB debug APK). Pushed to GitHub `main`. |
-| **Manual Android testing** | Installing the APK on a physical device or emulator, checking UI/navigation/themes, Keystore encryption, and process restart persistence. | **Partially performed on v0.1.0** (surfaced the Gemini `contents is not specified` bug and UI polish feedback — both addressed here; updated build **not yet re-tested on device**). |
-| **Live AI API verification** | Sending real requests to OpenAI, Gemini, Anthropic, OpenRouter, or Ollama endpoints. | **Not yet re-verified after fix**. |
+| **Screenshot / emulator visual audit** | Rendering each screen in an emulator or screenshot test suite and visually inspecting spacing, insets, dark/light themes, and animations. | **Not yet performed** (no emulator or screenshot runner in this headless Linux VM). |
+| **Manual physical-device testing** | Installing the APK on a real Android phone and testing live API calls, Keystore round-trips, animations, and keyboard behavior. | **Not yet re-performed** after CASCADE-delete fix & visual redesign. |
 
-Do **not** treat automated CI passing as physical-device or live-API verification.
+Do **not** treat automated CI passing as visual screenshot, physical-device, or live-API verification.
 
-## Critical bug fix (post-v0.1.0)
+## Recent major changes
 
-- **Root cause of `"GenerateContentRequest.contents: contents is not specified"`:**
-  - `ConversationDao.upsert()` used `OnConflictStrategy.REPLACE` (`INSERT OR REPLACE`), which SQLite executes as **`DELETE` + `INSERT`**.
-  - `MessageEntity` has `ForeignKey(onDelete = ForeignKey.CASCADE)` pointing to `conversations(id)`.
-  - Every time `ChatRepository.upsertMessage()` updated `conversation.updatedAt`, SQLite cascaded the delete and wiped **all messages in that conversation** (including the user message and streaming placeholder).
-  - `AssistantViewModel` then read `[]` from Room and sent empty `contents: []` to Gemini (and empty `messages: []` to all other providers).
-- **Fixes applied:**
-  1. Replaced `ConversationDao.upsert()` with `insert(IGNORE)` + `touch(id, updatedAt)` (`UPDATE conversations SET updatedAt = :updatedAt WHERE id = :id`).
-  2. Added defensive non-empty history fallback in `AssistantViewModel`, blank-stream failure handling, and `retryLastUserMessage()`.
-  3. Added pre-flight request validation (`modelId` + non-blank messages), `models/` prefix stripping (Gemini), consecutive same-role turn merging (Gemini & Anthropic), leading-assistant stripping (Anthropic), and inline SSE error handling (Gemini).
-
-## Milestone tracker
-
-| Milestone | Scope | Status | Verification |
-|---|---|---|---|
-| M0 | Repository audit & foundation plan | Implemented | Environment audited; status doc maintained. |
-| M1 (OD-001..OD-002, OD-014) | Android Gradle project, version catalog, CI & release workflows | Tested | `assembleDebug`, `lintDebug`, `testDebugUnitTest`, `test` PASS; CI & Release workflows passed on GitHub (`v0.1.0`). |
-| M2 (OD-003..OD-004) | Core models, design system, mascot, navigation shell | Tested | `DomainModelsTest` (4/4), `MomoContrastTest` (2/2) PASS. |
-| M3 (OD-005..OD-006, OD-011) | Room persistence, Keystore credential store, Assistant & chat | Tested | Fixed CASCADE delete bug; redesigned Assistant UI; `SecretRedactorTest` (3/3), `AssistantTextFormattingTest` (3/3) PASS. |
-| M4 (OD-007..OD-010, OD-012) | AIProvider contract, OpenAI & Gemini adapters, model settings | Tested | `OpenAiProviderTest` (7/7), `GeminiProviderTest` (8/8) PASS (`MockWebServer`). |
-| M5 (OD-200..OD-201, OD-203 partial) | Anthropic, OpenRouter, Ollama local-network adapter, `ProviderRouter` (ADR-006) | Tested | `AnthropicProviderTest` (4/4), `OpenRouterProviderTest` (1/1), `OllamaProviderTest` (2/2), `ProviderRouterTest` (5/5) PASS. On-device inference runtime not started. |
-| M6 | Voice input & output | Not Started | Pending. |
-| M7 | Persistent task management & queue | Not Started | Honest planned-lifecycle UI built; no execution engine yet. |
-| M8 | Agent orchestration & planning | Not Started | Pending. |
-| M9 | Tool registry & MCP | Not Started | Pending. |
-| M10 | Android automation backends | Not Started | Pending. |
-| M11 | Verification, safety & approvals | Not Started | Pending. |
-| M12 | Background execution (Foreground service, WorkManager) | Not Started | Pending. |
-| M13 | QA, security review, F-Droid & release prep | Not Started | Pending. |
+1. **Motion system & animated mascot**
+   - Added `MomoMotion.kt` (central duration/spring/easing tokens, `NavHost` screen enter/exit transitions, and `rememberReducedMotion()` honoring system animator scale).
+   - Upgraded `MomoMascot.kt` with breathing, thinking float & tilt, listening/working/approval halo pulses, celebratory bounce on `HAPPY`/`COMPLETED`, and one-shot rising steam wisps on `COZY → ACTIVE` transitions over the generated VectorDrawables.
+2. **Signature floating navigation**
+   - Added custom floating pill `MomoNavigationBar` and animated `MomoNavigationItem` (`MomoNavigation.kt`) with animated selection pill, spring icon scale/crossfade, `navigationBarsPadding()`, and `Role.Tab` accessibility semantics.
+   - Wired smooth `NavHost` transitions and responsive `NavigationRail` (`>= 600dp`) in `MomoNavShell.kt`.
+3. **Expanded reusable component library**
+   - Added `MomoButton` & `MomoIconButton` (press-scale feedback), `MomoSectionHeader`, and 3-dot `MomoLoadingIndicator` in `MomoComponents.kt`.
+4. **Screen polish**
+   - `AssistantScreen`: 3-dot `MomoLoadingIndicator` next to "Thinking…", uncrowded header model pill, starter prompt chips, compact dismissible error banner with Retry & Close, code block copy buttons, rounded pill composer.
+   - `OnboardingScreen`: animated page transitions, animated pill dot indicator, `MomoButton`, updated 5-provider copy.
+   - `TasksScreen` / `AutomationsScreen`: honest planned-capability layouts with animated Cozy Momo and zero fake items or dead controls.
+   - `SettingsScreens`: grouped sections (`AI & Models`, `Privacy & Security`, `Preferences`, `About`), provider `Default` badge, `Cloud`/`Local network` icons, wrapping 5-provider chips, cleartext `http://` warning, and delete action.
+5. **Earlier critical fix (`bef374b`)**
+   - Fixed Room `INSERT OR REPLACE` cascade delete bug in `ConversationDao` / `ChatRepository` that wiped messages and caused Gemini's `"GenerateContentRequest.contents: contents is not specified"` error.
 
 ## Latest automated verification
 
@@ -52,7 +39,7 @@ Command (matches `.github/workflows/ci.yml`):
 ```bash
 ./gradlew testDebugUnitTest test lintDebug assembleDebug
 ```
-Result: `BUILD SUCCESSFUL in 1m 17s` (408 tasks)
+Result: `BUILD SUCCESSFUL in 1m` (408 tasks, exit code `0`)
 
 | Test suite | Tests | Failures | Errors | Skipped |
 |---|---|---|---|---|
@@ -71,10 +58,9 @@ Result: `BUILD SUCCESSFUL in 1m 17s` (408 tasks)
 Artifact built: `app/build/outputs/apk/debug/app-debug.apk` (18 MB)
 Lint report: `app/build/reports/lint-results-debug.html`
 
-## Known gaps and next steps
+## Honest limitations & next steps
 
-- **Not yet re-tested on a physical device or emulator** after the CASCADE-delete fix and UI redesign.
-- **Live API calls** against real OpenAI, Gemini, Anthropic, OpenRouter, and Ollama servers have not been re-verified yet.
-- **Cleartext HTTP for Ollama:** Android blocks unencrypted `http://` by default; `ProviderConfigScreen` displays an explicit warning until a scoped local-network config decision is made.
-- **IBM Plex Sans / Mono OFL fonts** are not bundled yet; system sans/mono fallback is used.
-- **Next:** Download the latest CI APK (or tag `v0.1.1`) and re-test Gemini chat persistence on device.
+- Visual screenshot inspection and physical-device verification of the redesigned floating dock, mascot animations, keyboard insets, and dark/light themes remain unverified until installed on a device or run in an emulator.
+- Live API calls against OpenAI, Gemini, Anthropic, OpenRouter, and Ollama have not been re-verified since the CASCADE-delete fix.
+- IBM Plex Sans / Mono OFL font TTFs are not bundled yet; system sans/mono fallback is used.
+- Ready to tag `v0.1.1` whenever you want GitHub Actions to publish a downloadable pre-release APK with both the Gemini fix and the visual/motion redesign.

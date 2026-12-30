@@ -14,8 +14,6 @@ import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
@@ -23,7 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -32,6 +29,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import io.github.rahilanw4r.momo.core.designsystem.components.MomoNavDestination
+import io.github.rahilanw4r.momo.core.designsystem.components.MomoNavigationBar
+import io.github.rahilanw4r.momo.core.designsystem.theme.MomoMotion
 import io.github.rahilanw4r.momo.ui.assistant.AssistantScreen
 import io.github.rahilanw4r.momo.ui.automations.AutomationsScreen
 import io.github.rahilanw4r.momo.ui.onboarding.OnboardingScreen
@@ -56,19 +56,20 @@ import kotlinx.serialization.Serializable
 @Serializable data object GeneralRoute
 @Serializable data object AboutRoute
 
-private data class TopLevelDestination(
-    val route: Any,
-    val label: String,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector,
+private val topLevelDestinations = listOf(
+    MomoNavDestination("assistant", "Assistant", Icons.Filled.ChatBubble, Icons.Outlined.ChatBubbleOutline),
+    MomoNavDestination("tasks", "Tasks", Icons.Filled.Checklist, Icons.Outlined.Checklist),
+    MomoNavDestination("automations", "Automations", Icons.Filled.Repeat, Icons.Outlined.Repeat),
+    MomoNavDestination("settings", "Settings", Icons.Filled.Settings, Icons.Outlined.Settings),
 )
 
-private val topLevelDestinations = listOf(
-    TopLevelDestination(AssistantRoute, "Assistant", Icons.Filled.ChatBubble, Icons.Outlined.ChatBubbleOutline),
-    TopLevelDestination(TasksRoute, "Tasks", Icons.Filled.Checklist, Icons.Outlined.Checklist),
-    TopLevelDestination(AutomationsRoute, "Automations", Icons.Filled.Repeat, Icons.Outlined.Repeat),
-    TopLevelDestination(SettingsRoute, "Settings", Icons.Filled.Settings, Icons.Outlined.Settings),
-)
+private fun routeForId(id: String): Any = when (id) {
+    "assistant" -> AssistantRoute
+    "tasks" -> TasksRoute
+    "automations" -> AutomationsRoute
+    "settings" -> SettingsRoute
+    else -> AssistantRoute
+}
 
 @Composable
 fun MomoAppRoot(
@@ -79,13 +80,14 @@ fun MomoAppRoot(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
-    val isTopLevel = currentDestination != null && (
-        currentDestination.hasRoute<AssistantRoute>() ||
-            currentDestination.hasRoute<TasksRoute>() ||
-            currentDestination.hasRoute<AutomationsRoute>() ||
-            currentDestination.hasRoute<SettingsRoute>()
-        )
-
+    val selectedTopLevelId = when {
+        currentDestination?.hasRoute<AssistantRoute>() == true -> "assistant"
+        currentDestination?.hasRoute<TasksRoute>() == true -> "tasks"
+        currentDestination?.hasRoute<AutomationsRoute>() == true -> "automations"
+        currentDestination?.hasRoute<SettingsRoute>() == true -> "settings"
+        else -> null
+    }
+    val isTopLevel = selectedTopLevelId != null
     val useRail = LocalConfiguration.current.screenWidthDp >= 600
 
     val navigateTopLevel: (Any) -> Unit = { route ->
@@ -103,28 +105,11 @@ fun MomoAppRoot(
     Scaffold(
         bottomBar = {
             if (isTopLevel && !useRail) {
-                NavigationBar {
-                    topLevelDestinations.forEach { dest ->
-                        val selected = when (dest.route) {
-                            AssistantRoute -> currentDestination?.hasRoute<AssistantRoute>() == true
-                            TasksRoute -> currentDestination?.hasRoute<TasksRoute>() == true
-                            AutomationsRoute -> currentDestination?.hasRoute<AutomationsRoute>() == true
-                            SettingsRoute -> currentDestination?.hasRoute<SettingsRoute>() == true
-                            else -> false
-                        }
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { navigateTopLevel(dest.route) },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                    contentDescription = dest.label,
-                                )
-                            },
-                            label = { Text(dest.label) },
-                        )
-                    }
-                }
+                MomoNavigationBar(
+                    destinations = topLevelDestinations,
+                    selectedId = selectedTopLevelId,
+                    onSelect = { dest -> navigateTopLevel(routeForId(dest.id)) },
+                )
             }
         },
     ) { innerPadding ->
@@ -136,16 +121,10 @@ fun MomoAppRoot(
             if (isTopLevel && useRail) {
                 NavigationRail {
                     topLevelDestinations.forEach { dest ->
-                        val selected = when (dest.route) {
-                            AssistantRoute -> currentDestination?.hasRoute<AssistantRoute>() == true
-                            TasksRoute -> currentDestination?.hasRoute<TasksRoute>() == true
-                            AutomationsRoute -> currentDestination?.hasRoute<AutomationsRoute>() == true
-                            SettingsRoute -> currentDestination?.hasRoute<SettingsRoute>() == true
-                            else -> false
-                        }
+                        val selected = dest.id == selectedTopLevelId
                         NavigationRailItem(
                             selected = selected,
-                            onClick = { navigateTopLevel(dest.route) },
+                            onClick = { navigateTopLevel(routeForId(dest.id)) },
                             icon = {
                                 Icon(
                                     imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
@@ -162,6 +141,10 @@ fun MomoAppRoot(
                 NavHost(
                     navController = navController,
                     startDestination = startDestination,
+                    enterTransition = { MomoMotion.screenEnter() },
+                    exitTransition = { MomoMotion.screenExit() },
+                    popEnterTransition = { MomoMotion.screenPopEnter() },
+                    popExitTransition = { MomoMotion.screenPopExit() },
                 ) {
                     composable<OnboardingRoute> {
                         OnboardingScreen(

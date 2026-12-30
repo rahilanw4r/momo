@@ -45,7 +45,6 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -79,6 +78,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.rahilanw4r.momo.core.designsystem.components.MomoLoadingIndicator
 import io.github.rahilanw4r.momo.core.designsystem.components.MomoMascot
 import io.github.rahilanw4r.momo.core.designsystem.theme.MomoMonoStyle
 import io.github.rahilanw4r.momo.core.designsystem.theme.MomoSpacing
@@ -486,7 +486,7 @@ private fun MessageItem(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(MomoSpacing.sm),
                 ) {
-                    CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                    MomoLoadingIndicator()
                     Text(
                         text = "Thinking…",
                         style = MaterialTheme.typography.bodyMedium,
