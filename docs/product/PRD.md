@@ -1,14 +1,14 @@
-# OpenDive Product Requirements Document
+# Momo Product Requirements Document
 
 ## 1. Product summary
 
-OpenDive is an open-source Android AI agent. It accepts natural-language or voice instructions, builds a plan, uses approved tools and Android interaction backends, verifies outcomes, and reports what happened.
+Momo is an open-source personal AI agent for Android: a friendly companion that answers questions and gets things done. It accepts natural-language or voice instructions, builds a plan, uses approved tools and Android interaction backends, verifies outcomes, and reports what happened.
 
 ## 2. Problem
 
 Mobile users can ask AI systems for advice, but completing multi-step tasks across Android apps often requires manual navigation, repetitive input, and context switching. Existing automation approaches can be fragile, opaque, or tied to one model or execution mechanism.
 
-OpenDive aims to combine agent reasoning with controlled, observable Android execution.
+Momo aims to combine agent reasoning with controlled, observable Android execution.
 
 ## 3. Product principles
 

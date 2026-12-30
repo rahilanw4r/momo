@@ -1,78 +1,96 @@
-# OpenDive Mascot: Fathom
+# Momo Mascot
 
-Status: **Proposed**. Final artwork does not exist. The sheet below is a geometric concept sketch for direction only.
+Status: **v1 vector artwork, awaiting approval**. Animation is specified but not built.
 
-![Concept sketches of Fathom in seven states](assets/fathom-states-concept.svg)
+Related: [Brand Identity](BRAND_IDENTITY.md) · [Design System](DESIGN_SYSTEM.md) · [Assets](../../brand/README.md)
 
-Related: [Brand Identity](BRAND_IDENTITY.md) · [Design System](DESIGN_SYSTEM.md) · [Screens](SCREEN_SPECIFICATION.md)
+## Anatomy (shared by both forms)
 
-## Concept
-
-Fathom is a small **chambered nautilus**. A fathom is a unit of depth, and "to fathom" means to understand.
-
-| Nautilus trait | Meaning in OpenDive |
+| Feature | Rule |
 |---|---|
-| Shell built from separate chambers | A modular system, and tasks broken into steps |
-| Controls its own buoyancy to move up and down | The user controls how deep the agent goes, and can always surface |
-| A hood that closes over the opening | The approval gate and privacy: nothing passes until you say so |
-| Navigates steadily rather than darting | Careful, verified execution |
+| Body | Wide, soft dumpling with a flat-rounded base, on a 240 × 240 grid |
+| Pleated top | Three small folds with four pleat lines. The main silhouette cue |
+| Face | Two oval eyes and a small mouth, low on the body |
+| Cheeks | Soft coral |
+| Hands and feet | Four tiny nubs |
+| Colours | Cream `#F8ECD6`, underside `#EDD7B1`, outline `#22272B` |
 
-## Name
+Body, pleats, proportions, and face position never change between forms or states.
 
-**Recommended: Fathom.** Alternatives: **Sounding** (measuring depth before moving), **Ballast** (stability), **Pip** (short and friendly). "Fathom" is used by other software products, so treat it as a character name, not a product or trademark, until a search is done.
+## Two forms
 
-## Shape and silhouette
+| | Cozy Momo | Active Momo |
+|---|---|---|
+| Art | ![Cozy Momo](../../brand/mascot/momo-cozy-light.svg) | ![Active Momo](../../brand/mascot/momo-active-light.svg) |
+| Adds | Nothing | Headphones, dark face display, teal eyes, a small light on the knot |
+| Means | Momo is with you | Momo is doing something |
 
-- A near-circular coiled shell, about 70% of the total area.
-- An opening facing **right**, holding a small face with **one large round eye**.
-- A rounded **hood** above the eye. It is the main expressive element.
-- **Three** short, blunt tentacles. No hands, no mouth, no eyebrows.
-- Two curved chamber stripes on the shell. Drop them below 32 dp.
+### Which form, when
 
-The silhouette must read as "spiral plus eye" when filled with one colour.
+| Situation | Form | State |
+|---|---|---|
+| Idle, chat | Cozy | Idle, Happy, Curious |
+| Voice capture | Cozy | Listening |
+| Waiting for a chat reply | Cozy | Thinking |
+| Task `CREATED`, `QUEUED` | Cozy | Idle |
+| Task `PLANNING`, `EXECUTING`, `VERIFYING` | **Active** | Working |
+| Task `WAITING_FOR_APPROVAL` | Cozy | Waiting for approval |
+| Task `PAUSED` | Cozy | Paused |
+| Task `COMPLETED` | Cozy | Task completed |
+| Task `FAILED` | Cozy | Error |
+| Task `CANCELLED` | Cozy | Idle |
+| No network or model unreachable | Cozy | Offline |
 
-## Colour
+The form is derived from persisted task state, never from a timer. Active Momo must not appear when nothing is running. A purely on-device setup is not "offline" just because there is no internet.
 
-| Part | Colour |
-|---|---|
-| Shell | Shell white `#F3EADB` |
-| Stripes and hood | Copper `#B5562B` |
-| Face and tentacles | Lagoon `#4FA3AC` |
-| Eye and line work | Ink `#0E1A1F` |
+## Expressions
 
-Illustrations keep these colours in both themes. On light backgrounds, give the shell a 2 dp Ink outline so it does not disappear.
+![Twelve Momo states](../../brand/expressions/expression-sheet-light.svg)
 
-## Personality
+| State | Appearance | Purpose and use |
+|---|---|---|
+| Idle | Round eyes, small smile | Default, empty Assistant |
+| Listening | Larger eyes, "o" mouth, sound arcs | Only while the microphone is actually open |
+| Thinking | Eyes up, three dots | A model reply is pending |
+| Happy | Arched eyes, open smile | Greeting, finished onboarding |
+| Curious | One eye larger, raised brow, question mark | Asking for missing information |
+| Confused | Uneven eyes, wavy mouth | Instruction could not be understood |
+| Waiting for approval | Raised brows, level mouth, amber mark | A decision is needed |
+| Working | Active form, focused display eyes | A task is running |
+| Paused | Closed level eyes, pause mark | Paused or uncertain task |
+| Task completed | Contented arches, check mark | **Verified** completion only |
+| Error | Worried brows, frown, one drop | A failure; always with the reason in text |
+| Offline | Half-closed eyes, crossed signal | Cannot reach the selected model |
 
-Calm, observant, and honest. Fathom is curious but never cute at the user's expense, never pleads, and never celebrates something unverified.
+If an outcome was not verified, use Idle and say so; do not use Task completed.
 
-## States
+## Transformation
 
-| # | State | Drawing requirement | Used for |
-|---|---|---|---|
-| 1 | Default | Level, eye open, hood raised, tentacles relaxed | Onboarding, About, Assistant empty state |
-| 2 | Thinking | Eye looks up, two small bubbles rise | Planning, waiting for a model response on first run |
-| 3 | Working | Tilted forward, tentacles trailing, bubbles behind | Active-task illustration on Task details |
-| 4 | Completed | Eye closed in an upward arc, level | Verified completion only |
-| 5 | Something went wrong | Tilted back, eye flattened to a short line, hood slightly lowered | Full-screen errors |
-| 6 | Waiting for permission | Hood lowered over the top of the eye, still, looking at the user | Permission setup |
-| 7 | Empty task list | Resting low, eye half closed, one bubble | Empty Tasks and Automations |
+![Transformation frames](../../brand/transformation/momo-transformation-light.svg)
 
-State is always given in text as well. The illustration never carries meaning on its own.
+| Step | Change | Time (ms) |
+|---|---|---|
+| 1 to 2 | Soft teal halo fades in | 0 to 120 |
+| 3 | Three steam wisps rise and fade | 80 to 320 |
+| 4 | Headphones settle in; display fades and scales from 90% | 200 to 440 |
+| 5 | Teal eyes and light turn on; halo fades out | 440 to 600 |
 
-## Where Fathom appears
+- Return to Cozy in 360 ms, reversing without steam, then show the outcome state.
+- Never delay an action or a Stop control to finish an animation.
+- If a task changes state mid-transition, go straight to the latest state.
+- Do not replay between `PLANNING`, `EXECUTING`, and `VERIFYING`.
+- With system animations removed, swap frames instantly.
+- Implement with layered Compose drawing or an AnimatedVectorDrawable. No video, GIF, or new animation library.
 
-Appears: app icon, splash mark, onboarding, permission setup, empty states, full-screen errors, About.
+## Where Momo appears
 
-Does not appear: next to every message, in the bottom navigation, inside dense lists, in notifications' small icons beyond a single-colour mark, or **on the approval screen for high and critical actions**. Those screens must contain only the facts needed to decide.
+- App icon, splash, onboarding, permission setup, About.
+- Assistant header and empty state; active task strip (32 dp or larger).
+- Empty Tasks and Automations; full-screen errors.
+- On the approval screen, only a small waiting Momo in the header, away from the details and buttons. It never reacts to, or nudges, the decision.
 
-At most one Fathom is visible at a time.
+Not beside every message, not in bottom navigation, and not inside logs. One Momo per screen.
 
-## Illustration requirements
+## Accessibility
 
-- Original work, made for OpenDive. No traced or generated likeness of an existing character.
-- License the artwork compatibly with F-Droid, and record it in the repository (Apache 2.0 or CC BY 4.0; maintainer decision).
-- Master: SVG on a 240 × 240 grid with 16 units of clear space. Android: VectorDrawable, no embedded raster, no gradients or blur.
-- Each state also needs a single-colour version.
-- Animation, if added later, is limited to a blink, a hood movement, and bubbles. Respect the system "remove animations" setting with a static frame.
-- Content descriptions: decorative images are hidden from screen readers when adjacent text already states the condition.
+State is always written in text too. When that text is present the image is decorative; otherwise describe it, for example "Momo, working".

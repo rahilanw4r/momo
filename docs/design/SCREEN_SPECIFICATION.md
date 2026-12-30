@@ -1,4 +1,4 @@
-# OpenDive Screen Specification
+# Momo Screen Specification
 
 Status: **Planned**. No screen is implemented. "M1" to "M6" refer to the [Roadmap](../product/ROADMAP.md); "unscheduled" means no milestone covers it yet.
 
@@ -9,12 +9,13 @@ Related: [Navigation](NAVIGATION.md) · [Design System](DESIGN_SYSTEM.md) · [Ma
 - One scaffold: top app bar, content, optional active task strip, optional navigation bar.
 - Local data loads show a skeleton only after 300 ms. Network actions show progress on the control that started them.
 - Errors follow `ErrorState`. Secrets, headers, and raw screen text never appear in error details.
+- Momo's form and state follow the [mascot mapping](MASCOT.md#which-form-when), with at most one per screen.
 - Back follows the [navigation rules](NAVIGATION.md#back-behaviour).
 
 ## 1. Splash (M1)
 
 - **Purpose:** cover cold start.
-- **UI:** centred mark on the theme background.
+- **UI:** centred Momo mark on the theme background.
 - **Actions:** none.
 - **Empty / Loading:** not applicable; it is itself the loading surface and adds no delay.
 - **Error:** if local storage cannot open, show a recovery screen with details and an export-free "Reset local data" confirmation.
@@ -22,8 +23,8 @@ Related: [Navigation](NAVIGATION.md) · [Design System](DESIGN_SYSTEM.md) · [Ma
 
 ## 2. First-launch onboarding (M1)
 
-- **Purpose:** explain what OpenDive does today and choose a model source.
-- **UI:** three short pages: what it can do in this build; where your data goes; connect a model. Fathom, default state.
+- **Purpose:** introduce Momo, explain what it does today, and choose a model source.
+- **UI:** three short pages: what it can do in this build; where your data goes; connect a model. Cozy Momo, happy. Greeting: "Hi, I'm Momo."
 - **Actions:** Next, Skip, Add provider.
 - **Empty:** no provider yet; "Set up later" is allowed.
 - **Loading:** connection test on the provider page.
@@ -33,7 +34,7 @@ Related: [Navigation](NAVIGATION.md) · [Design System](DESIGN_SYSTEM.md) · [Ma
 ## 3. Permission setup (M2)
 
 - **Purpose:** request one capability at a time, when a feature needs it.
-- **UI:** what it enables, what OpenDive can see, what it will not do, how to turn it off. Fathom, waiting state.
+- **UI:** what it enables, what Momo can see, what it will not do, how to turn it off. Cozy Momo, curious.
 - **Actions:** Continue to system settings, Not now.
 - **Empty:** nothing needed.
 - **Loading:** re-check status on return from system settings.
@@ -44,11 +45,11 @@ Related: [Navigation](NAVIGATION.md) · [Design System](DESIGN_SYSTEM.md) · [Ma
 ## 4. Assistant (M1 chat; agent features M3)
 
 - **Purpose:** the central place to talk to and direct the agent.
-- **UI:** top bar (history, model selector with `DestinationChip`, new chat); message list; execution cards; suggestion chips; composer.
+- **UI:** top bar (small Momo, history, model selector with `DestinationChip`, new chat); message list; execution cards; suggestion chips; composer.
 - **Actions:** send, stop generation, retry, copy, choose model, open a task, voice (M4).
-- **Empty:** Fathom, one sentence, and up to four suggestions that work **in this build** with the current permissions. No provider: "Add a model to start".
-- **Loading:** "Thinking" until the first token, then streamed text. The list follows the stream unless the user has scrolled up.
-- **Error:** inline on the failed turn: offline, invalid key, rate limit, timeout, model not found, endpoint unreachable. Partial text is kept and marked "Stopped" or "Incomplete".
+- **Empty:** Cozy Momo, one sentence, and up to four suggestions that work **in this build** with the current permissions. No provider: "Add a model to start".
+- **Loading:** Thinking Momo and the word "Thinking" until the first token, then streamed text. The list follows the stream unless the user has scrolled up.
+- **Error:** inline on the failed turn: offline (Offline Momo), invalid key, rate limit, timeout, model not found, endpoint unreachable. Partial text is kept and marked "Stopped" or "Incomplete".
 - **Navigation:** tab root.
 
 Agent turns render in this order, showing only the parts that exist:
@@ -118,7 +119,7 @@ Changing model mid-conversation is marked in the transcript. Switching from loca
 - **Purpose:** manage all agent activity.
 - **UI:** root lists Needs you, Running, Paused, Queued, then Recent. Full history has filters for Completed, Failed, Cancelled, search, and date groups.
 - **Actions:** open, stop, resume, run again, clear history (confirmed).
-- **Empty:** Fathom resting, "No tasks yet".
+- **Empty:** Cozy Momo, "Nothing on my list yet".
 - **Loading:** list skeleton.
 - **Error:** read failure with retry.
 - **Navigation:** tab root → History → Task details.
@@ -147,24 +148,24 @@ Changing model mid-conversation is marked in the transcript. Switching from loca
 ## 13. Approval and confirmation (M3)
 
 - **Purpose:** an informed, explicit decision about one action.
-- **UI:** action in plain words; app, target or recipient, full content to be sent; risk label; destination; what happens if rejected. No mascot.
+- **UI:** action in plain words; app, target or recipient, full content to be sent; risk label; destination; what happens if rejected. A small waiting Momo sits in the header only, away from details and buttons.
 - **Actions:** Approve (verb-specific, "Send message"), Reject, Stop task. No preselected default, and no "always allow" for high or critical.
 - **Empty:** request expired or already resolved.
 - **Loading:** buttons stay disabled until all details have rendered.
 - **Error:** target changed or screen no longer matches: the approval is void and must be requested again.
 - **Navigation:** full screen; Back decides nothing.
-- **Critical actions** (payments, financial transactions, security changes): OpenDive does not execute them autonomously. The default is to hand the final step to the user. Any execution-time authorization flow needs its own design and review.
+- **Critical actions** (payments, financial transactions, security changes): Momo does not execute them autonomously. The default is to hand the final step to the user. Any execution-time authorization flow needs its own design and review.
 
 Proposed protections, pending maintainer approval:
 
 - Bind each approval to the exact action arguments, single use, with expiry.
-- Execution backends refuse to act on OpenDive's own windows and on system permission dialogs, so the agent cannot approve itself.
+- Execution backends refuse to act on Momo's own windows and on system permission dialogs, so the agent cannot approve itself.
 - Ignore obscured touches and hide non-system overlay windows where supported.
 - Mark approval controls as sensitive to accessibility services where the platform allows, without breaking TalkBack. Verify on devices.
 
 ## 14. Permissions dashboard (M2)
 
-- **Purpose:** see and revoke what OpenDive can do.
+- **Purpose:** see and revoke what Momo can do.
 - **UI:** each capability with status, what uses it, and last use.
 - **Actions:** grant, open system settings.
 - **Empty:** no optional capability granted.
@@ -192,7 +193,7 @@ Proposed protections, pending maintainer approval:
 - **Error:** failed write reverts the control and says so.
 - **Navigation:** tab root. Sections not built yet are omitted rather than shown disabled.
 
-## 17. About OpenDive (M1)
+## 17. About Momo (M1)
 
 - **Purpose:** version, licence, and project links.
 - **UI:** mark, version and build, Apache 2.0, third-party licences, source, security reporting, privacy.

@@ -1,85 +1,77 @@
-# OpenDive Brand Identity
+# Momo Brand Identity
 
-Status: **Proposed**. Nothing here is implemented yet; maintainer approval is pending.
+Status: **Proposed v1**. The app is not implemented.
 
-Related: [Mascot](MASCOT.md) · [Design System](DESIGN_SYSTEM.md) · [Navigation](NAVIGATION.md) · [Screens](SCREEN_SPECIFICATION.md)
+Related: [Mascot](MASCOT.md) · [Design System](DESIGN_SYSTEM.md) · [Navigation](NAVIGATION.md) · [Screens](SCREEN_SPECIFICATION.md) · [Assets](../../brand/README.md)
 
-## Idea
+![Momo logo](../../brand/logo/momo-logo-light.svg)
 
-A dive is a deliberate trip into somewhere you cannot see all of at once. You plan it, check your equipment, watch your depth, and you can always come back up. OpenDive treats agent work the same way: a plan before action, visible progress, and a reliable way to stop.
+## Core
 
-**Tagline:** Your phone. Your AI. Your control.
-
-## Attributes and how they show up
-
-| Attribute | In the product |
+| | |
 |---|---|
-| Intelligence | Structured plans and clear reasoning summaries, not decorative "AI" effects |
-| Freedom | Choice of cloud, local-network, or on-device model, presented as equals |
-| Exploration | Depth and navigation cues in the mascot and empty states |
-| Reliability | States are explicit; success is claimed only after verification |
-| Control | Stop, pause, and approve are always easy to find |
-| Privacy | Every task shows where it is processed |
-| Open source | Plain language, documented behaviour, freely licensed assets |
+| Name | **Momo**, with nothing added: never "Momo AI", "Momo Agent", or "Momo Assistant" |
+| Category | Personal AI Agent for Android |
+| Tagline | Your little AI companion. |
+| Story | A tiny steamed dumpling that lives in your phone. Calm, it is a cosy dumpling. When work begins, it becomes a tiny robot. Same character, two forms. |
+
+## Personality
+
+| Trait | What it means in the product |
+|---|---|
+| Friendly, cute | A warm character and plain, kind wording |
+| Intelligent, curious | Asks a precise question when something is missing |
+| Helpful, personal | Does the task where authorised; remembers only what the user allows |
+| Dependable | Reports exactly what happened, including what failed |
+| Calm, trustworthy | No urgency tricks, guilt, or claims it cannot verify |
+
+**Cute character, mature software.** The charm belongs to the mascot and a few words of copy. Layouts, controls, permissions, and logs stay clean and exact.
+
+## Voice
+
+Momo speaks in the first person in conversation and short status lines. Approvals, permissions, security notices, and errors state facts first.
+
+| Situation | Write | Avoid |
+|---|---|---|
+| Greeting | "Hi, I'm Momo. What can I help with?" | "Heyyy bestie!!" |
+| Missing detail | "Which Asha should I message?" | "Oopsie, I'm confused!" |
+| Working | "Opening Clock" | "Momo magic in progress…" |
+| Approval | "Send this message to Asha?" | "Momo really wants to send this!" |
+| Done | "Alarm set for 07:00. I checked it in Clock." | "All done, yay!" |
+| Unverified | "I tapped Send, but couldn't confirm it went." | "Sent!" |
+| Error | "I couldn't open Calendar. It isn't installed." | "Momo is sad 😢" |
+
+Momo never says it misses the user, asks them to stay, or expresses hurt. A companion here means helpful and familiar, not emotionally demanding.
+
+## Logo
+
+| Asset | Use |
+|---|---|
+| `momo-logo-*` | Mascot and wordmark: README, website, About |
+| `momo-wordmark-*` | Where the mascot already appears nearby |
+| `momo-icon.svg` | Small sizes: no limbs, two pleats |
+| `momo-icon-mono.svg` | One colour: themed icon, notification, print |
+
+- Clear space: at least the width of the top knot on all sides.
+- Minimum: 24 dp for the icon, 96 dp wide for the lockup.
+- Do not stretch, rotate, recolour, add gradients or shadows, or remove the pleats.
+
+The wordmark is IBM Plex Sans SemiBold, outlined.
+
+## Launcher icon and splash
+
+- Adaptive icon: Cozy Momo (simplified) on solid Teal `#136B64`, with a monochrome layer. Active Momo is never the launcher icon.
+- Splash: AndroidX SplashScreen API, theme background, the mark centred, no artificial delay.
 
 ## Visual principles
 
-1. Flat, solid surfaces. Hierarchy comes from type, spacing, and tonal layers.
-2. One brand colour (Tide) for actions. One attention colour (Buoy) reserved for "OpenDive needs you".
-3. No decorative gradients, neon glows, glassmorphism, sparkle icons, or circuit-brain imagery.
-4. Motion explains a change of state. It never suggests work that is not happening.
+1. Warm, flat surfaces; hierarchy from type and spacing, with cards only where content is a distinct object.
+2. Teal for action, amber only when Momo needs you, coral only on Momo's cheeks.
+3. No neon gradients, heavy glow, glassmorphism, sparkles, or cartoon UI chrome.
+4. Motion explains a real state change.
 
-## Colour
+Values are in the [Design System](DESIGN_SYSTEM.md).
 
-| Name | Role | Light | Dark |
-|---|---|---|---|
-| Tide | Primary: actions, selection | `#0B5D66` | `#83D2DA` |
-| Slate | Secondary: supporting controls | `#48636C` | `#AFCBD4` |
-| Buoy | Attention: approvals, permissions | `#8A4A00` | `#FFB86B` |
-| Kelp | Verified success | `#2E6B3F` | `#94D5A1` |
-| Flare | Error, destructive | `#B3261E` | `#F2B8B5` |
-| Background | Screen | `#F5F7F7` | `#0F1416` |
-| Raised surface | Cards, sheets | `#FFFFFF` | `#1B2123` |
+## Names and marks
 
-Full Material 3 role mapping, typography, spacing, shape, motion, and component rules are in the [Design System](DESIGN_SYSTEM.md). That file is the source of truth for values used in code.
-
-## Typography and icons
-
-- **IBM Plex Sans** for interface and reading text; **IBM Plex Mono** for tool names, arguments, endpoints, and logs. Both use the SIL Open Font License and are bundled in the app, so no Google Play services font provider is needed.
-- **Material Symbols Rounded** (Apache 2.0), imported as individual vector drawables. Outlined when unselected, filled when selected.
-
-## App icon
-
-- Subject: Fathom's spiral shell and eye (see [Mascot](MASCOT.md)), without tentacles.
-- Adaptive icon on a 108 × 108 dp canvas, with everything important inside the central 66 dp safe zone.
-- Foreground: Shell white and Copper. Background: solid Tide `#0B5D66`.
-- Monochrome layer for themed icons: shell outline, one chamber line, and the eye.
-- Test at 24, 36, and 48 dp. If the chamber lines blur, remove them before shrinking them.
-- No text, no gradient, no sparkle.
-
-## Splash screen
-
-- Use the AndroidX SplashScreen API (`androidx.core:core-splashscreen`) for consistent behaviour across versions.
-- Solid Background colour for the current theme, with the icon mark centred. No wordmark, animation loop, or artificial delay.
-- Dismiss as soon as the first screen can draw.
-
-## Voice and writing
-
-OpenDive sounds like a capable, calm co-pilot.
-
-- Say what happened, then what the user can do.
-- Name the app, tool, recipient, and destination precisely.
-- Use "OpenDive" or a plain verb. The mascot does not speak in system messages.
-- Never claim success before verification. Say "Sent, not yet confirmed" when that is the truth.
-- No hype, fake enthusiasm, or anthropomorphic guilt. No exclamation marks in errors.
-
-| Instead of | Write |
-|---|---|
-| "Oops! Something went wrong." | "Couldn't open Calendar. The app isn't installed." |
-| "Magic is happening…" | "Planning" |
-| "Done! All good!" | "Alarm set for 07:00. Verified in Clock." |
-| "Allow access to continue" | "To read this screen, OpenDive needs screen access. You can turn it off at any time." |
-
-## Distinctiveness
-
-Do not imitate the icon, palette, layout, or motion of Skydive, Freedive, ChatGPT, Gemini, or other assistants. Before the first public release, do a name and mark search for "OpenDive" and "Fathom" (see the open questions in the [README](../../README.md#open-questions-for-maintainers)).
+"Momo" is widely used by other products and has existing software trademark registrations. No availability or clearance is claimed. Seek a proper search before distribution under this name.

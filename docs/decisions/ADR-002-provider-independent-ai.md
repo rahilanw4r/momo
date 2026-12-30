@@ -5,7 +5,7 @@
 
 ## Context
 
-OpenDive must support cloud, on-device, and local-network models without coupling orchestration to one vendor SDK.
+Momo must support cloud, on-device, and local-network models without coupling orchestration to one vendor SDK.
 
 ## Decision
 

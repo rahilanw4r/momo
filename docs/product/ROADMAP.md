@@ -1,4 +1,4 @@
-# OpenDive Roadmap
+# Momo Roadmap
 
 This roadmap is a plan, not a statement that these features are already implemented.
 
@@ -9,7 +9,7 @@ Deliverable: installable Android app with configurable AI chat.
 - [ ] OD-001 Create Android repository and Gradle configuration.
 - [ ] OD-002 Configure Kotlin, Compose, version catalog, and SDK levels.
 - [ ] OD-003 Create core common and domain model modules.
-- [ ] OD-004 Create app navigation and design system.
+- [ ] OD-004 Create app navigation, design system, and Momo brand resources.
 - [ ] OD-005 Implement Room persistence foundation.
 - [ ] OD-006 Implement encrypted provider credential storage.
 - [ ] OD-007 Define the AIProvider contract.

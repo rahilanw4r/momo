@@ -1,4 +1,4 @@
-# OpenDive Navigation Specification
+# Momo Navigation Specification
 
 Status: **Planned**. Implementation starts with OD-004 in the [task backlog](../engineering/DEVELOPMENT_TASKS.md).
 
@@ -14,6 +14,10 @@ Related: [Screens](SCREEN_SPECIFICATION.md) · [Design System](DESIGN_SYSTEM.md)
 | Settings | `settings` | Providers, models, privacy, permissions, app | `feature/settings`, `feature/models`, `feature/permissions` |
 
 Four destinations, always labelled. Assistant is the start destination.
+
+## Momo and navigation
+
+Assistant is Momo's home: the start destination and the primary experience. The mascot is never used as a tab icon, and its form never changes the navigation.
 
 ## Should Models have its own tab?
 
@@ -41,7 +45,7 @@ The shell with all four destinations is built in OD-004. A destination whose fea
 
 A single bar above the navigation bar, on all top-level screens, whenever a task is `PLANNING`, `WAITING_FOR_APPROVAL`, `EXECUTING`, `VERIFYING`, or `PAUSED`.
 
-- Shows state, task title, current step, and processing destination.
+- Shows a 32 dp Momo (Active while working, Cozy while waiting or paused), state, task title, current step, and processing destination.
 - Actions: **Stop** (always, while the task can still be cancelled) and tap to open Task details.
 - While waiting for approval it uses the Buoy container and offers **Review**, never Approve.
 - With several tasks, show the one needing the user first, then "+2 more".
