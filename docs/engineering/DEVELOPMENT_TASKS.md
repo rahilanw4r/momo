@@ -7,7 +7,7 @@
 | OD-001 | Initialize Android Gradle project | Wrapper, settings, root build, app module, CI build |
 | OD-002 | Configure Kotlin and Compose | Pinned versions, SDK levels, convention plugins |
 | OD-003 | Create core model modules | Domain types compile and have tests |
-| OD-004 | Navigation and design system | Main navigation, theme, reusable components |
+| OD-004 | Navigation and design system | Main navigation, theme, reusable components per [Navigation](../design/NAVIGATION.md) and [Design System](../design/DESIGN_SYSTEM.md) |
 | OD-005 | Room foundation | Conversation and message persistence |
 | OD-006 | Credential security | Keystore-backed encryption and safe storage |
 | OD-007 | AIProvider contract | Streaming, capability, error, cancellation types |
