@@ -77,11 +77,20 @@ import io.github.rahilanw4r.momo.core.model.ThemeMode
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsRootScreen(
+    viewModel: SettingsViewModel,
     onOpenProviders: () -> Unit,
     onOpenPrivacy: () -> Unit,
+    onOpenPermissions: () -> Unit,
     onOpenGeneral: () -> Unit,
     onOpenAbout: () -> Unit,
 ) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val providerSummary = when (val count = state.providers.size) {
+        0 -> "Not configured yet"
+        1 -> "1 provider configured"
+        else -> "$count providers configured"
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -102,7 +111,7 @@ fun SettingsRootScreen(
             SettingsSection(title = "AI & Models") {
                 ListItem(
                     headlineContent = { Text("AI providers") },
-                    supportingContent = { Text("OpenAI, Gemini, Anthropic, OpenRouter, Ollama") },
+                    supportingContent = { Text(providerSummary) },
                     leadingContent = { Icon(Icons.Outlined.Cloud, contentDescription = null) },
                     trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
                     modifier = Modifier.clickable(onClick = onOpenProviders),
@@ -116,6 +125,14 @@ fun SettingsRootScreen(
                     leadingContent = { Icon(Icons.Outlined.Security, contentDescription = null) },
                     trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
                     modifier = Modifier.clickable(onClick = onOpenPrivacy),
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                ListItem(
+                    headlineContent = { Text("Permissions & limits") },
+                    supportingContent = { Text("What this build can and cannot access") },
+                    leadingContent = { Icon(Icons.Outlined.Info, contentDescription = null) },
+                    trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
+                    modifier = Modifier.clickable(onClick = onOpenPermissions),
                 )
             }
 
@@ -660,6 +677,60 @@ fun GeneralSettingsScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+fun PermissionsScreen(onBack: () -> Unit) {
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            TopAppBar(
+                title = { Text("Permissions & limits") },
+                windowInsets = WindowInsets(0, 0, 0, 0),
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = MomoSpacing.lg, vertical = MomoSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(MomoSpacing.md),
+        ) {
+            SettingsSection(title = "Active in this build") {
+                ListItem(
+                    headlineContent = { Text("Internet access") },
+                    supportingContent = { Text("Required to connect to the AI provider endpoint you configure.") },
+                    trailingContent = {
+                        Text("Granted", style = MaterialTheme.typography.labelMedium, color = MomoTheme.extended.success)
+                    },
+                )
+            }
+            SettingsSection(title = "Not requested in this build") {
+                ListItem(
+                    headlineContent = { Text("Microphone") },
+                    supportingContent = { Text("Reserved for future voice input (Milestone 4).") },
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                ListItem(
+                    headlineContent = { Text("Notifications") },
+                    supportingContent = { Text("Reserved for future task progress and approval alerts.") },
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                ListItem(
+                    headlineContent = { Text("Accessibility service") },
+                    supportingContent = { Text("Not declared or enabled. Momo never claims to be an accessibility tool.") },
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 fun AboutScreen(onBack: () -> Unit) {
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -692,7 +763,7 @@ fun AboutScreen(onBack: () -> Unit) {
             )
             Text("Version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelMedium)
             Text(
-                "Open-source under the Apache License 2.0.\nhttps://github.com/rahilanw4r/Momo",
+                "Open-source under the Apache License 2.0.\nSee THIRD_PARTY_NOTICES.md for open-source attributions.\nhttps://github.com/rahilanw4r/Momo",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -37,6 +37,7 @@ import io.github.rahilanw4r.momo.ui.automations.AutomationsScreen
 import io.github.rahilanw4r.momo.ui.onboarding.OnboardingScreen
 import io.github.rahilanw4r.momo.ui.settings.AboutScreen
 import io.github.rahilanw4r.momo.ui.settings.GeneralSettingsScreen
+import io.github.rahilanw4r.momo.ui.settings.PermissionsScreen
 import io.github.rahilanw4r.momo.ui.settings.PrivacySettingsScreen
 import io.github.rahilanw4r.momo.ui.settings.ProviderConfigScreen
 import io.github.rahilanw4r.momo.ui.settings.ProvidersScreen
@@ -53,6 +54,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object ProvidersRoute
 @Serializable data object ProviderConfigRoute
 @Serializable data object PrivacyRoute
+@Serializable data object PermissionsRoute
 @Serializable data object GeneralRoute
 @Serializable data object AboutRoute
 
@@ -173,11 +175,16 @@ fun MomoAppRoot(
                     }
                     composable<SettingsRoute> {
                         SettingsRootScreen(
+                            viewModel = settingsViewModel,
                             onOpenProviders = { navController.navigate(ProvidersRoute) },
                             onOpenPrivacy = { navController.navigate(PrivacyRoute) },
+                            onOpenPermissions = { navController.navigate(PermissionsRoute) },
                             onOpenGeneral = { navController.navigate(GeneralRoute) },
                             onOpenAbout = { navController.navigate(AboutRoute) },
                         )
+                    }
+                    composable<PermissionsRoute> {
+                        PermissionsScreen(onBack = { navController.popBackStack() })
                     }
                     composable<ProvidersRoute> {
                         ProvidersScreen(

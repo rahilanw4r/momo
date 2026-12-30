@@ -78,23 +78,22 @@ Tasks move through `CREATED`, `QUEUED`, `PLANNING`, `WAITING_FOR_APPROVAL`, `EXE
 
 | Feature | Status | Milestone |
 |---|---|---|
-| Streaming text chat with saved conversations | Planned | 1 |
-| OpenAI and Gemini providers, encrypted keys | Planned | 1 |
+| Streaming text chat with saved conversations, Markdown & syntax highlighting | **In progress** (implemented & unit-tested; device re-test pending) | 1 |
+| OpenAI, Gemini, Anthropic, OpenRouter & Ollama adapters, encrypted keys | **In progress** (implemented & `MockWebServer`-tested; live API re-test pending) | 1 / 5 |
+| `ProviderRouter` (blocks silent local→cloud fallback) | **In progress** (implemented & unit-tested) | 5 |
+| Light & dark themes, animated Cozy/Active mascot, floating pill dock | **In progress** (implemented; visual re-test pending) | 1 |
+| Permissions & limits overview screen | **In progress** (implemented) | 1 / 2 |
 | App launch and supported Android intents | Planned | 2 |
-| Permission setup and screen observation evaluation | Planned | 2 |
-| Accessibility-based interaction (tap, scroll, swipe, type) | Planned, pending feasibility and policy review | 2 |
+| Screen observation evaluation & accessibility review | Planned, pending feasibility and policy review | 2 |
 | Multi-step planning, approvals, verification | Planned | 3 |
 | Task history, pause, resume, cancel, audit trail | Planned | 3 |
 | Voice input and output | Planned | 4 |
 | Background execution, task queue, scheduled work | Planned | 4 |
 | Virtual-display execution | Experimental, not started | 4, gated research |
-| Ollama and local-network endpoints, on-device models | Planned | 5 |
-| MCP client, browser and file tools, extensions | Planned | 5 |
+| On-device models, MCP client, browser and file tools | Planned | 5 |
 | Saved routines and automations | Planned | Unscheduled |
-| Anthropic and OpenRouter adapters | Planned (design only in requirements) | Unscheduled |
-| Context-aware assistance and suggestions | Planned | Unscheduled |
 
-**Implemented today: nothing in the app.** The repository contains specifications, policies, and brand artwork.
+See [Implementation Status](docs/implementation/IMPLEMENTATION_STATUS.md) and [Third-Party Notices](THIRD_PARTY_NOTICES.md).
 
 ## Architecture
 
