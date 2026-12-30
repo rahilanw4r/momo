@@ -665,6 +665,63 @@ private fun RichMessageText(text: String) {
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
+                is MarkdownBlock.Blockquote -> Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(MomoSpacing.sm),
+                ) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                        shape = RoundedCornerShape(2.dp),
+                        modifier = Modifier
+                            .width(3.dp)
+                            .height(22.dp),
+                    ) {}
+                    Text(
+                        text = renderInlineMarkdown(block.text),
+                        style = MaterialTheme.typography.bodyLarge.copy(fontStyle = FontStyle.Italic),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                is MarkdownBlock.HorizontalRule -> HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(vertical = MomoSpacing.xs),
+                )
+                is MarkdownBlock.Table -> Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .horizontalScroll(rememberScrollState())
+                            .padding(MomoSpacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(MomoSpacing.xs),
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(MomoSpacing.lg)) {
+                            block.headers.forEach { h ->
+                                Text(
+                                    text = h,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.widthIn(min = 72.dp),
+                                )
+                            }
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                        block.rows.forEach { row ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(MomoSpacing.lg)) {
+                                row.forEach { cell ->
+                                    Text(
+                                        text = cell,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.widthIn(min = 72.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
                 is MarkdownBlock.CodeBlock -> SyntaxCodeBlock(
                     language = block.language,
                     code = block.code,
@@ -696,9 +753,9 @@ private fun SyntaxCodeBlock(
     val numberColor = MomoTheme.extended.attention
     val plainColor = MaterialTheme.colorScheme.onSurface
 
-    val highlighted = remember(code, keywordColor, stringColor, commentColor, numberColor, plainColor) {
+    val highlighted = remember(code, language, keywordColor, stringColor, commentColor, numberColor, plainColor) {
         buildAnnotatedString {
-            tokenizeCode(code).forEach { token ->
+            tokenizeCode(code, language).forEach { token ->
                 val color = when (token.type) {
                     SyntaxTokenType.KEYWORD -> keywordColor
                     SyntaxTokenType.STRING -> stringColor

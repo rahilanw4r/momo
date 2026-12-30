@@ -35,4 +35,5 @@ include(
     ":ai:anthropic",
     ":ai:openrouter",
     ":ai:ollama",
+    ":agent:core",
 )
