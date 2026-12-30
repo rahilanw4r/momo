@@ -401,7 +401,7 @@ private fun RichMessageText(text: String) {
     }
 }
 
-private fun splitCodeBlocks(input: String): List<Pair<Boolean, String>> {
+internal fun splitCodeBlocks(input: String): List<Pair<Boolean, String>> {
     val result = mutableListOf<Pair<Boolean, String>>()
     val parts = input.split("```")
     parts.forEachIndexed { index, part ->

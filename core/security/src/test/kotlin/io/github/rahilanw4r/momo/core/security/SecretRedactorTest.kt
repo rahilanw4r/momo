@@ -1,5 +1,6 @@
 package io.github.rahilanw4r.momo.core.security
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,5 +15,20 @@ class SecretRedactorTest {
         assertFalse(redacted.contains("custom-secret-token"))
         assertFalse(redacted.contains("abcdef123456"))
         assertTrue(redacted.contains("[REDACTED"))
+    }
+
+    @Test
+    fun redactsApiKeyAssignmentForms() {
+        val sample = """error: api_key="secretValue999" and api-key: anotherSecret888"""
+        val redacted = SecretRedactor.redact(sample)
+        assertFalse(redacted.contains("secretValue999"))
+        assertFalse(redacted.contains("anotherSecret888"))
+        assertTrue(redacted.contains("[REDACTED]"))
+    }
+
+    @Test
+    fun ignoresVeryShortKnownSecretsAndEmptyInput() {
+        assertEquals("", SecretRedactor.redact(""))
+        assertEquals("hello world", SecretRedactor.redact("hello world", knownSecrets = listOf("wo")))
     }
 }

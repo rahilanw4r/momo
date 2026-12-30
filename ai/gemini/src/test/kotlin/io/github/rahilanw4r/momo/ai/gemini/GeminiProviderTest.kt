@@ -4,6 +4,7 @@ import io.github.rahilanw4r.momo.ai.api.AIError
 import io.github.rahilanw4r.momo.ai.api.AIMessage
 import io.github.rahilanw4r.momo.ai.api.AIRequest
 import io.github.rahilanw4r.momo.ai.api.AIStreamEvent
+import io.github.rahilanw4r.momo.ai.api.ConnectionTestResult
 import io.github.rahilanw4r.momo.core.model.MessageRole
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
@@ -30,7 +31,7 @@ class GeminiProviderTest {
     }
 
     @Test
-    fun stream_emitsDeltasAndCompleted() = runTest {
+    fun stream_emitsDeltasAndMapsAssistantRoleToModel() = runTest {
         val sseBody = """
             data: {"candidates":[{"content":{"parts":[{"text":"Hello from "}]}}]}
 
@@ -51,7 +52,12 @@ class GeminiProviderTest {
         val events = provider.stream(
             AIRequest(
                 modelId = "gemini-2.0-flash",
-                messages = listOf(AIMessage(MessageRole.USER, "Hello")),
+                systemPrompt = "Be concise.",
+                messages = listOf(
+                    AIMessage(MessageRole.USER, "Hi"),
+                    AIMessage(MessageRole.ASSISTANT, "Hello!"),
+                    AIMessage(MessageRole.USER, "Who are you?"),
+                ),
             ),
         ).toList()
 
@@ -59,6 +65,35 @@ class GeminiProviderTest {
         val deltas = events.filterIsInstance<AIStreamEvent.TextDelta>().joinToString("") { it.text }
         assertEquals("Hello from Gemini.", deltas)
         assertTrue(events.last() is AIStreamEvent.Completed)
+
+        val recorded = server.takeRequest()
+        assertEquals("test-key", recorded.getHeader("x-goog-api-key"))
+        val body = recorded.body.readUtf8()
+        assertTrue(body.contains("\"role\":\"model\""))
+        assertTrue(body.contains("Be concise."))
+    }
+
+    @Test
+    fun stream_maps400ApiKeyErrorToAuthentication() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(400)
+                .setBody("""{"error":{"message":"API key not valid. Please pass a valid API key."}}"""),
+        )
+        val provider = GeminiProvider(
+            providerId = "gemini-test",
+            baseUrl = server.url("/v1beta").toString(),
+            apiKey = "bad-key",
+        )
+        val events = provider.stream(
+            AIRequest(
+                modelId = "gemini-2.0-flash",
+                messages = listOf(AIMessage(MessageRole.USER, "Hello")),
+            ),
+        ).toList()
+
+        val failed = events.last() as AIStreamEvent.Failed
+        assertTrue(failed.error is AIError.Authentication)
     }
 
     @Test
@@ -82,5 +117,35 @@ class GeminiProviderTest {
 
         val failed = events.last() as AIStreamEvent.Failed
         assertTrue(failed.error is AIError.Authentication)
+    }
+
+    @Test
+    fun stream_maps404And429Errors() = runTest {
+        server.enqueue(MockResponse().setResponseCode(404).setBody("""{"error":{"message":"Model missing"}}"""))
+        server.enqueue(MockResponse().setResponseCode(429).setBody("""{"error":{"message":"Quota exceeded"}}"""))
+        val provider = GeminiProvider(
+            providerId = "gemini-test",
+            baseUrl = server.url("/v1beta").toString(),
+            apiKey = "key",
+        )
+        val req = AIRequest(modelId = "gemini-2.0-flash", messages = listOf(AIMessage(MessageRole.USER, "Hi")))
+        assertTrue((provider.stream(req).toList().last() as AIStreamEvent.Failed).error is AIError.ModelNotFound)
+        assertTrue((provider.stream(req).toList().last() as AIStreamEvent.Failed).error is AIError.RateLimited)
+    }
+
+    @Test
+    fun testConnection_reportsSuccessAndFailure() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"models":[]}"""))
+        server.enqueue(MockResponse().setResponseCode(403).setBody("""{"error":{"message":"Forbidden"}}"""))
+
+        val provider = GeminiProvider(
+            providerId = "gemini-test",
+            baseUrl = server.url("/v1beta").toString(),
+            apiKey = "test-key",
+        )
+
+        assertTrue(provider.testConnection("gemini-2.0-flash") is ConnectionTestResult.Success)
+        val fail = provider.testConnection("gemini-2.0-flash")
+        assertTrue(fail is ConnectionTestResult.Failure && fail.error is AIError.Authentication)
     }
 }

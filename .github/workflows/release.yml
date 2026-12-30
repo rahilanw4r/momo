@@ -1,0 +1,78 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest test
+
+      - name: Run Android Lint
+        run: ./gradlew lintDebug
+
+      - name: Assemble Debug APK
+        run: ./gradlew assembleDebug
+
+      - name: Prepare versioned APK and checksum
+        id: pkg
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          OUT="momo-${TAG}-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "${OUT}"
+          SHA256="$(sha256sum "${OUT}" | awk '{print $1}')"
+          echo "apk_file=${OUT}" >> "${GITHUB_OUTPUT}"
+          echo "sha256=${SHA256}" >> "${GITHUB_OUTPUT}"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          APK_FILE: ${{ steps.pkg.outputs.apk_file }}
+          APK_SHA256: ${{ steps.pkg.outputs.sha256 }}
+        run: |
+          cat > release-notes.md <<EOF
+          ## Momo ${TAG}
+
+          Early **debug** build produced from commit \`${GITHUB_SHA}\`.
+
+          > **Important:** This build is signed with a debug key and has **not** yet been verified on a physical Android device. Do not treat it as a production release.
+
+          ### Included in this build
+          - Streaming text chat with saved conversation history (Room)
+          - OpenAI and Gemini adapters with Android Keystore AES-256-GCM encrypted API keys
+          - Momo design system (light & dark themes), generated Cozy/Active mascot artwork, and 4-tab navigation shell
+          - Automated unit, provider contract, and Android Lint checks passing in CI
+
+          ### Installation instructions
+          1. Download \`${APK_FILE}\` from the assets below.
+          2. Verify the SHA-256 checksum (optional):
+             \`\`\`
+             ${APK_SHA256}  ${APK_FILE}
+             \`\`\`
+          3. On your Android device (Android 8.0 / API 26 or newer), open the APK and allow installation from your browser or file manager if prompted.
+          4. Open Momo, go to **Settings → AI providers**, and add your own OpenAI or Gemini API key. Never share screenshots containing your key.
+          EOF
+
+          gh release create "${TAG}" "${APK_FILE}" \
+            --title "Momo ${TAG}" \
+            --notes-file release-notes.md \
+            --prerelease
