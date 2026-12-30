@@ -67,3 +67,78 @@ data class AgentTaskEntity(
     val createdAt: Long,
     val updatedAt: Long,
 )
+
+@Entity(
+    tableName = "task_steps",
+    foreignKeys = [
+        ForeignKey(
+            entity = AgentTaskEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["taskId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("taskId")],
+)
+data class TaskStepEntity(
+    @PrimaryKey val id: String,
+    val taskId: String,
+    val stepIndex: Int,
+    val toolId: String,
+    val description: String,
+    val argumentsJson: String,
+    val status: String,
+    val outputSummary: String?,
+    val errorReason: String?,
+    val verified: Boolean,
+    val updatedAt: Long,
+)
+
+@Entity(
+    tableName = "approval_requests",
+    foreignKeys = [
+        ForeignKey(
+            entity = AgentTaskEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["taskId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("taskId"), Index("status")],
+)
+data class ApprovalRequestEntity(
+    @PrimaryKey val id: String,
+    val taskId: String,
+    val stepId: String,
+    val toolId: String,
+    val description: String,
+    val argumentsJson: String,
+    val riskLevel: String,
+    val actionFingerprint: String,
+    val status: String,
+    val reason: String,
+    val expiresAt: Long,
+    val createdAt: Long,
+    val decidedAt: Long?,
+)
+
+@Entity(
+    tableName = "task_audit_events",
+    foreignKeys = [
+        ForeignKey(
+            entity = AgentTaskEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["taskId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("taskId"), Index("timestamp")],
+)
+data class TaskAuditEventEntity(
+    @PrimaryKey val id: String,
+    val taskId: String,
+    val stepId: String?,
+    val status: String,
+    val message: String,
+    val timestamp: Long,
+)

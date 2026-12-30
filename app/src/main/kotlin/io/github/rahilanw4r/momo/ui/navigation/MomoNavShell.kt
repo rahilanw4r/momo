@@ -29,6 +29,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import io.github.rahilanw4r.momo.core.designsystem.components.MomoNavDestination
 import io.github.rahilanw4r.momo.core.designsystem.components.MomoNavigationBar
 import io.github.rahilanw4r.momo.core.designsystem.theme.MomoMotion
@@ -43,12 +44,16 @@ import io.github.rahilanw4r.momo.ui.settings.ProviderConfigScreen
 import io.github.rahilanw4r.momo.ui.settings.ProvidersScreen
 import io.github.rahilanw4r.momo.ui.settings.SettingsRootScreen
 import io.github.rahilanw4r.momo.ui.settings.SettingsViewModel
+import io.github.rahilanw4r.momo.ui.tasks.ApprovalScreen
+import io.github.rahilanw4r.momo.ui.tasks.TaskDetailsScreen
 import io.github.rahilanw4r.momo.ui.tasks.TasksScreen
 import kotlinx.serialization.Serializable
 
 @Serializable data object OnboardingRoute
 @Serializable data object AssistantRoute
 @Serializable data object TasksRoute
+@Serializable data class TaskDetailsRoute(val taskId: String)
+@Serializable data class ApprovalRoute(val approvalId: String)
 @Serializable data object AutomationsRoute
 @Serializable data object SettingsRoute
 @Serializable data object ProvidersRoute
@@ -165,10 +170,29 @@ fun MomoAppRoot(
                     composable<AssistantRoute> {
                         AssistantScreen(
                             onOpenProviders = { navController.navigate(ProvidersRoute) },
+                            onOpenTask = { taskId -> navController.navigate(TaskDetailsRoute(taskId)) },
                         )
                     }
                     composable<TasksRoute> {
-                        TasksScreen()
+                        TasksScreen(
+                            onOpenTask = { taskId -> navController.navigate(TaskDetailsRoute(taskId)) },
+                        )
+                    }
+                    composable<TaskDetailsRoute> { backStackEntry ->
+                        val route = backStackEntry.toRoute<TaskDetailsRoute>()
+                        TaskDetailsScreen(
+                            taskId = route.taskId,
+                            onBack = { navController.popBackStack() },
+                            onOpenApproval = { approvalId -> navController.navigate(ApprovalRoute(approvalId)) },
+                        )
+                    }
+                    composable<ApprovalRoute> { backStackEntry ->
+                        val route = backStackEntry.toRoute<ApprovalRoute>()
+                        ApprovalScreen(
+                            approvalId = route.approvalId,
+                            onBack = { navController.popBackStack() },
+                            onDecisionComplete = { navController.popBackStack() },
+                        )
                     }
                     composable<AutomationsRoute> {
                         AutomationsScreen()

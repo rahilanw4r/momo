@@ -15,6 +15,7 @@ import io.github.rahilanw4r.momo.core.model.MessageRole
 import io.github.rahilanw4r.momo.core.model.MessageStatus
 import io.github.rahilanw4r.momo.core.model.ProviderConfig
 import io.github.rahilanw4r.momo.core.security.SecretRedactor
+import io.github.rahilanw4r.momo.data.AgentRunner
 import io.github.rahilanw4r.momo.data.ChatRepository
 import io.github.rahilanw4r.momo.data.ProviderRepository
 import kotlinx.coroutines.Job
@@ -47,6 +48,7 @@ data class AssistantUiState(
 class AssistantViewModel @Inject constructor(
     private val chatRepository: ChatRepository,
     private val providerRepository: ProviderRepository,
+    private val agentRunner: AgentRunner,
 ) : ViewModel() {
 
     private val activeConversationId = MutableStateFlow<String?>(null)
@@ -334,6 +336,18 @@ class AssistantViewModel @Inject constructor(
         val lastUser = uiState.value.messages.lastOrNull { it.role == MessageRole.USER && it.content.isNotBlank() }
             ?: return
         sendMessage(overrideText = lastUser.content)
+    }
+
+    fun submitAgentTask(onCreated: (String) -> Unit) {
+        val text = draft.value.trim()
+        val provider = uiState.value.selectedProvider
+        if (text.isEmpty() || provider == null) return
+        draft.value = ""
+        lastError.value = null
+        viewModelScope.launch {
+            val taskId = agentRunner.submitTask(instruction = text, providerConfig = provider)
+            onCreated(taskId)
+        }
     }
 
     fun clearError() {

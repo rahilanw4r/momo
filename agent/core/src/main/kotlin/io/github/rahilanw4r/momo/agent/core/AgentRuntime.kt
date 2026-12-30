@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.util.concurrent.ConcurrentHashMap
 
 class DefaultToolRegistry : ToolRegistry {
@@ -73,13 +75,21 @@ class InMemoryApprovalManager : ApprovalManager {
 
     override suspend fun decide(requestId: String, approved: Boolean): ApprovalRequest? {
         var updated: ApprovalRequest? = null
+        val now = System.currentTimeMillis()
         requests.update { map ->
             val current = map[requestId] ?: return@update map
             if (current.status != ApprovalStatus.PENDING) {
                 updated = current
                 return@update map
             }
-            val next = current.copy(status = if (approved) ApprovalStatus.APPROVED else ApprovalStatus.REJECTED)
+            val next = if (now > current.expiresAt) {
+                current.copy(status = ApprovalStatus.EXPIRED, decidedAt = now)
+            } else {
+                current.copy(
+                    status = if (approved) ApprovalStatus.APPROVED else ApprovalStatus.REJECTED,
+                    decidedAt = now,
+                )
+            }
             updated = next
             map + (requestId to next)
         }
@@ -88,16 +98,23 @@ class InMemoryApprovalManager : ApprovalManager {
 
     override suspend fun isApproved(taskId: String, step: PlanStep): Boolean {
         val fingerprint = step.actionFingerprint()
+        val now = System.currentTimeMillis()
         return requests.value.values.any { req ->
             req.taskId == taskId &&
                 req.stepId == step.id &&
                 req.actionFingerprint == fingerprint &&
-                req.status == ApprovalStatus.APPROVED
+                req.status == ApprovalStatus.APPROVED &&
+                now <= req.expiresAt
         }
     }
 
     override fun observePending(): Flow<List<ApprovalRequest>> =
-        requests.map { map -> map.values.filter { it.status == ApprovalStatus.PENDING }.sortedBy { it.createdAt } }
+        requests.map { map ->
+            val now = System.currentTimeMillis()
+            map.values
+                .filter { it.status == ApprovalStatus.PENDING && now <= it.expiresAt }
+                .sortedBy { it.createdAt }
+        }
 }
 
 class InMemoryTaskRepository : TaskRepository {
@@ -158,6 +175,7 @@ class DefaultTaskExecutor(
     private val approvalManager: ApprovalManager,
     private val taskRepository: TaskRepository,
     private val observer: ExecutionObserver? = null,
+    private val onStepUpdate: (suspend (stepId: String, status: String, outputSummary: String?, errorReason: String?, verified: Boolean) -> Unit)? = null,
 ) : TaskExecutor {
 
     override suspend fun execute(
@@ -186,6 +204,7 @@ class DefaultTaskExecutor(
             for (step in plan.steps) {
                 val tool = toolRegistry.find(step.toolId)
                 if (tool == null) {
+                    onStepUpdate?.invoke(step.id, TaskStatus.FAILED.name, null, "Unknown tool: ${step.toolId}", false)
                     taskRepository.updateStatus(current.id, TaskStatus.FAILED)
                     emit(current.id, step.id, TaskStatus.FAILED, "Unknown tool: ${step.toolId}")
                     return taskRepository.getById(current.id)!!
@@ -193,12 +212,16 @@ class DefaultTaskExecutor(
 
                 when (val decision = policy.evaluate(tool.definition, step, grantedPermissions)) {
                     is PolicyDecision.Deny -> {
+                        onStepUpdate?.invoke(step.id, TaskStatus.FAILED.name, null, decision.reason, false)
                         taskRepository.updateStatus(current.id, TaskStatus.FAILED)
                         emit(current.id, step.id, TaskStatus.FAILED, "Policy denied: ${decision.reason}")
                         return taskRepository.getById(current.id)!!
                     }
                     is PolicyDecision.RequireApproval -> {
                         if (!approvalManager.isApproved(current.id, step)) {
+                            val argsJson = buildJsonObject {
+                                step.arguments.toSortedMap().forEach { (k, v) -> put(k, v) }
+                            }.toString()
                             approvalManager.requestApproval(
                                 ApprovalRequest(
                                     taskId = current.id,
@@ -207,8 +230,11 @@ class DefaultTaskExecutor(
                                     description = step.description,
                                     riskLevel = decision.riskLevel,
                                     actionFingerprint = step.actionFingerprint(),
+                                    argumentsJson = argsJson,
+                                    reason = decision.reason,
                                 ),
                             )
+                            onStepUpdate?.invoke(step.id, TaskStatus.WAITING_FOR_APPROVAL.name, null, decision.reason, false)
                             taskRepository.updateStatus(current.id, TaskStatus.WAITING_FOR_APPROVAL)
                             emit(current.id, step.id, TaskStatus.WAITING_FOR_APPROVAL, decision.reason)
                             return taskRepository.getById(current.id)!!
@@ -217,17 +243,20 @@ class DefaultTaskExecutor(
                     is PolicyDecision.Allow -> Unit
                 }
 
+                onStepUpdate?.invoke(step.id, TaskStatus.EXECUTING.name, null, null, false)
                 taskRepository.updateStatus(current.id, TaskStatus.EXECUTING)
                 emit(current.id, step.id, TaskStatus.EXECUTING, "Executing ${tool.definition.id}")
 
                 when (val result = tool.execute(step.arguments)) {
                     is ToolResult.Success -> {
+                        onStepUpdate?.invoke(step.id, TaskStatus.COMPLETED.name, result.output, null, result.verified)
                         taskRepository.updateStatus(current.id, TaskStatus.VERIFYING)
                         if (!result.verified) allVerified = false
                         emit(current.id, step.id, TaskStatus.VERIFYING, "Result: ${result.output}")
                     }
                     is ToolResult.Failure -> {
                         if (result.mayHaveSideEffects || !tool.definition.idempotent) {
+                            onStepUpdate?.invoke(step.id, TaskStatus.PAUSED.name, null, result.reason, false)
                             taskRepository.updateStatus(
                                 id = current.id,
                                 status = TaskStatus.PAUSED,
@@ -235,6 +264,7 @@ class DefaultTaskExecutor(
                             )
                             emit(current.id, step.id, TaskStatus.PAUSED, "Uncertain side effect: ${result.reason}")
                         } else {
+                            onStepUpdate?.invoke(step.id, TaskStatus.FAILED.name, null, result.reason, false)
                             taskRepository.updateStatus(current.id, TaskStatus.FAILED)
                             emit(current.id, step.id, TaskStatus.FAILED, result.reason)
                         }

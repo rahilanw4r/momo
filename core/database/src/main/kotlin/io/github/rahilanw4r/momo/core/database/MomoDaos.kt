@@ -83,9 +83,79 @@ interface AgentTaskDao {
     @Query("SELECT * FROM agent_tasks ORDER BY updatedAt DESC")
     fun observeAll(): Flow<List<AgentTaskEntity>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsert(task: AgentTaskEntity)
+    @Query("SELECT * FROM agent_tasks WHERE id = :id")
+    suspend fun getById(id: String): AgentTaskEntity?
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(task: AgentTaskEntity)
+
+    @Query("UPDATE agent_tasks SET status = :status, pauseReason = :pauseReason, verified = :verified, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun updateState(
+        id: String,
+        status: String,
+        pauseReason: String?,
+        verified: Boolean,
+        updatedAt: Long,
+    )
+
+    @Query("DELETE FROM agent_tasks WHERE id = :id")
+    suspend fun deleteById(id: String)
+
+    @Query("DELETE FROM agent_tasks WHERE status IN ('COMPLETED', 'FAILED', 'CANCELLED')")
+    suspend fun deleteTerminal()
 
     @Query("DELETE FROM agent_tasks")
     suspend fun deleteAll()
+}
+
+@Dao
+interface TaskStepDao {
+    @Query("SELECT * FROM task_steps WHERE taskId = :taskId ORDER BY stepIndex ASC")
+    fun observeByTask(taskId: String): Flow<List<TaskStepEntity>>
+
+    @Query("SELECT * FROM task_steps WHERE taskId = :taskId ORDER BY stepIndex ASC")
+    suspend fun getByTask(taskId: String): List<TaskStepEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(steps: List<TaskStepEntity>)
+
+    @Query("UPDATE task_steps SET status = :status, outputSummary = :outputSummary, errorReason = :errorReason, verified = :verified, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun updateStep(
+        id: String,
+        status: String,
+        outputSummary: String?,
+        errorReason: String?,
+        verified: Boolean,
+        updatedAt: Long,
+    )
+}
+
+@Dao
+interface ApprovalRequestDao {
+    @Query("SELECT * FROM approval_requests WHERE status = 'PENDING' ORDER BY createdAt ASC")
+    fun observePending(): Flow<List<ApprovalRequestEntity>>
+
+    @Query("SELECT * FROM approval_requests WHERE taskId = :taskId ORDER BY createdAt ASC")
+    fun observeByTask(taskId: String): Flow<List<ApprovalRequestEntity>>
+
+    @Query("SELECT * FROM approval_requests WHERE id = :id")
+    suspend fun getById(id: String): ApprovalRequestEntity?
+
+    @Query("SELECT * FROM approval_requests WHERE taskId = :taskId AND stepId = :stepId AND actionFingerprint = :fingerprint AND status = 'APPROVED' LIMIT 1")
+    suspend fun findApproved(taskId: String, stepId: String, fingerprint: String): ApprovalRequestEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(request: ApprovalRequestEntity)
+
+    @Query("UPDATE approval_requests SET status = :status, decidedAt = :decidedAt WHERE id = :id")
+    suspend fun updateStatus(id: String, status: String, decidedAt: Long?)
+}
+
+@Dao
+interface TaskAuditEventDao {
+    @Query("SELECT * FROM task_audit_events WHERE taskId = :taskId ORDER BY timestamp ASC")
+    fun observeByTask(taskId: String): Flow<List<TaskAuditEventEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(event: TaskAuditEventEntity)
 }

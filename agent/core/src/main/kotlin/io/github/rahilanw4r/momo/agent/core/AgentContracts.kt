@@ -101,7 +101,15 @@ data class ApprovalRequest(
     val actionFingerprint: String,
     val status: ApprovalStatus = ApprovalStatus.PENDING,
     val createdAt: Long = System.currentTimeMillis(),
-)
+    val argumentsJson: String = "{}",
+    val reason: String = "",
+    val expiresAt: Long = createdAt + DEFAULT_APPROVAL_TTL_MS,
+    val decidedAt: Long? = null,
+) {
+    companion object {
+        const val DEFAULT_APPROVAL_TTL_MS: Long = 15 * 60 * 1000L
+    }
+}
 
 interface ApprovalManager {
     suspend fun requestApproval(request: ApprovalRequest): ApprovalRequest
