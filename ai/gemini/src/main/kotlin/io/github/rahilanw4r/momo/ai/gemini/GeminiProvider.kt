@@ -86,13 +86,39 @@ class GeminiProvider(
     override fun stream(request: AIRequest): Flow<AIStreamEvent> = flow {
         emit(AIStreamEvent.Started)
 
+        val modelId = request.modelId.trim().removePrefix("models/")
+        if (modelId.isBlank()) {
+            emit(
+                AIStreamEvent.Failed(
+                    AIError.InvalidResponse(
+                        userMessage = "No Gemini model is configured.",
+                        technicalDetails = "modelId was blank",
+                    ),
+                ),
+            )
+            return@flow
+        }
+
+        val normalizedContents = normalizeMessages(request.messages)
+        if (normalizedContents.isEmpty()) {
+            emit(
+                AIStreamEvent.Failed(
+                    AIError.InvalidResponse(
+                        userMessage = "Cannot send an empty message to Gemini.",
+                        technicalDetails = "No non-blank user/assistant messages remained after validation",
+                    ),
+                ),
+            )
+            return@flow
+        }
+
         val normalizedBase = baseUrl.trimEnd('/')
-        val url = "$normalizedBase/models/${request.modelId}:streamGenerateContent?alt=sse"
+        val url = "$normalizedBase/models/$modelId:streamGenerateContent?alt=sse"
         val httpRequest = Request.Builder()
             .url(url)
             .header("x-goog-api-key", apiKey)
             .header("Accept", "text/event-stream")
-            .post(buildRequestBody(request).toRequestBody(JSON_MEDIA_TYPE))
+            .post(buildRequestBody(request.systemPrompt, normalizedContents).toRequestBody(JSON_MEDIA_TYPE))
             .build()
 
         val call = client.newCall(httpRequest)
@@ -110,6 +136,7 @@ class GeminiProvider(
                     return@flow
                 }
 
+                var emittedAnyText = false
                 body.charStream().buffered().use { reader ->
                     while (currentCoroutineContext().isActive) {
                         val line = reader.readLine() ?: break
@@ -119,6 +146,12 @@ class GeminiProvider(
 
                         val parsed = runCatching { json.parseToJsonElement(data).jsonObject }.getOrNull()
                             ?: continue
+                        val errorObj = parsed["error"]?.jsonObject
+                        if (errorObj != null) {
+                            val errMsg = errorObj["message"]?.jsonPrimitive?.contentOrNull
+                            emit(AIStreamEvent.Failed(AIError.ProviderFailure(technicalDetails = errMsg)))
+                            return@flow
+                        }
                         val candidates = parsed["candidates"] as? JsonArray ?: continue
                         val parts = candidates.firstOrNull()
                             ?.jsonObject
@@ -130,11 +163,23 @@ class GeminiProvider(
                             it.jsonObject["text"]?.jsonPrimitive?.contentOrNull
                         }.joinToString("")
                         if (text.isNotEmpty()) {
+                            emittedAnyText = true
                             emit(AIStreamEvent.TextDelta(text))
                         }
                     }
                 }
-                emit(AIStreamEvent.Completed())
+                if (!emittedAnyText) {
+                    emit(
+                        AIStreamEvent.Failed(
+                            AIError.InvalidResponse(
+                                userMessage = "Gemini returned an empty response.",
+                                technicalDetails = "Stream completed with zero text parts",
+                            ),
+                        ),
+                    )
+                } else {
+                    emit(AIStreamEvent.Completed())
+                }
             }
         } catch (_: CancellationException) {
             call.cancel()
@@ -156,9 +201,29 @@ class GeminiProvider(
         activeCalls.remove(requestId)?.cancel()
     }
 
-    private fun buildRequestBody(request: AIRequest): String {
+    private fun normalizeMessages(messages: List<io.github.rahilanw4r.momo.ai.api.AIMessage>): List<Pair<String, String>> {
+        val merged = mutableListOf<Pair<String, String>>()
+        messages
+            .filter { it.role != MessageRole.SYSTEM && it.content.isNotBlank() }
+            .forEach { msg ->
+                val geminiRole = if (msg.role == MessageRole.ASSISTANT) "model" else "user"
+                val text = msg.content.trim()
+                if (merged.isNotEmpty() && merged.last().first == geminiRole) {
+                    val prev = merged.removeAt(merged.lastIndex)
+                    merged.add(geminiRole to "${prev.second}\n\n$text")
+                } else {
+                    merged.add(geminiRole to text)
+                }
+            }
+        return merged
+    }
+
+    private fun buildRequestBody(
+        systemPrompt: String?,
+        contents: List<Pair<String, String>>,
+    ): String {
         val obj = buildJsonObject {
-            request.systemPrompt?.takeIf { it.isNotBlank() }?.let { sys ->
+            systemPrompt?.takeIf { it.isNotBlank() }?.let { sys ->
                 put("systemInstruction", buildJsonObject {
                     put("parts", buildJsonArray {
                         add(buildJsonObject { put("text", sys) })
@@ -166,11 +231,11 @@ class GeminiProvider(
                 })
             }
             put("contents", buildJsonArray {
-                request.messages.filter { it.role != MessageRole.SYSTEM }.forEach { msg ->
+                contents.forEach { (role, text) ->
                     add(buildJsonObject {
-                        put("role", if (msg.role == MessageRole.ASSISTANT) "model" else "user")
+                        put("role", role)
                         put("parts", buildJsonArray {
-                            add(buildJsonObject { put("text", msg.content) })
+                            add(buildJsonObject { put("text", text) })
                         })
                     })
                 }

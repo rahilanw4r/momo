@@ -51,10 +51,11 @@ class GeminiProviderTest {
         )
         val events = provider.stream(
             AIRequest(
-                modelId = "gemini-2.0-flash",
+                modelId = "models/gemini-2.0-flash",
                 systemPrompt = "Be concise.",
                 messages = listOf(
                     AIMessage(MessageRole.USER, "Hi"),
+                    AIMessage(MessageRole.USER, "Are you there?"),
                     AIMessage(MessageRole.ASSISTANT, "Hello!"),
                     AIMessage(MessageRole.USER, "Who are you?"),
                 ),
@@ -67,10 +68,74 @@ class GeminiProviderTest {
         assertTrue(events.last() is AIStreamEvent.Completed)
 
         val recorded = server.takeRequest()
+        assertEquals("/v1beta/models/gemini-2.0-flash:streamGenerateContent?alt=sse", recorded.path)
         assertEquals("test-key", recorded.getHeader("x-goog-api-key"))
         val body = recorded.body.readUtf8()
         assertTrue(body.contains("\"role\":\"model\""))
+        assertTrue(body.contains("Hi\\n\\nAre you there?"))
         assertTrue(body.contains("Be concise."))
+    }
+
+    @Test
+    fun stream_rejectsEmptyMessagesWithoutSendingHttpRequest() = runTest {
+        val provider = GeminiProvider(
+            providerId = "gemini-test",
+            baseUrl = server.url("/v1beta").toString(),
+            apiKey = "test-key",
+        )
+        val events = provider.stream(
+            AIRequest(
+                modelId = "gemini-2.0-flash",
+                messages = listOf(AIMessage(MessageRole.USER, "   ")),
+            ),
+        ).toList()
+
+        val failed = events.last() as AIStreamEvent.Failed
+        assertTrue(failed.error is AIError.InvalidResponse)
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun stream_rejectsBlankModelIdWithoutSendingHttpRequest() = runTest {
+        val provider = GeminiProvider(
+            providerId = "gemini-test",
+            baseUrl = server.url("/v1beta").toString(),
+            apiKey = "test-key",
+        )
+        val events = provider.stream(
+            AIRequest(
+                modelId = "  ",
+                messages = listOf(AIMessage(MessageRole.USER, "Hello")),
+            ),
+        ).toList()
+
+        assertTrue((events.last() as AIStreamEvent.Failed).error is AIError.InvalidResponse)
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun stream_surfacesInlineSseErrorAndRejectsEmptyStream() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setHeader("Content-Type", "text/event-stream")
+                .setBody("""data: {"error":{"message":"Safety block"}}"""),
+        )
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setHeader("Content-Type", "text/event-stream")
+                .setBody("data: {}\n\n"),
+        )
+        val provider = GeminiProvider("gemini-test", server.url("/v1beta").toString(), "key")
+        val req = AIRequest(modelId = "gemini-2.0-flash", messages = listOf(AIMessage(MessageRole.USER, "Hi")))
+
+        val inlineFail = provider.stream(req).toList().last() as AIStreamEvent.Failed
+        assertTrue(inlineFail.error is AIError.ProviderFailure)
+        assertTrue(inlineFail.error.technicalDetails?.contains("Safety block") == true)
+
+        val emptyFail = provider.stream(req).toList().last() as AIStreamEvent.Failed
+        assertTrue(emptyFail.error is AIError.InvalidResponse)
     }
 
     @Test

@@ -16,11 +16,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Lan
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Visibility
@@ -39,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,6 +62,7 @@ import io.github.rahilanw4r.momo.core.designsystem.components.MomoCard
 import io.github.rahilanw4r.momo.core.designsystem.components.MomoMascot
 import io.github.rahilanw4r.momo.core.designsystem.theme.MomoSpacing
 import io.github.rahilanw4r.momo.core.designsystem.theme.MomoTheme
+import io.github.rahilanw4r.momo.core.model.DestinationType
 import io.github.rahilanw4r.momo.core.model.MascotState
 import io.github.rahilanw4r.momo.core.model.ProviderType
 import io.github.rahilanw4r.momo.core.model.ThemeMode
@@ -77,33 +81,76 @@ fun SettingsRootScreen(
             .verticalScroll(rememberScrollState()),
     ) {
         TopAppBar(title = { Text("Settings") })
-        ListItem(
-            headlineContent = { Text("AI providers") },
-            supportingContent = { Text("OpenAI, Gemini, Anthropic, OpenRouter, Ollama") },
-            leadingContent = { Icon(Icons.Outlined.Cloud, contentDescription = null) },
-            modifier = Modifier.clickable(onClick = onOpenProviders),
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = MomoSpacing.lg, vertical = MomoSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(MomoSpacing.lg),
+        ) {
+            SettingsSection(title = "AI & Models") {
+                ListItem(
+                    headlineContent = { Text("AI providers") },
+                    supportingContent = { Text("OpenAI, Gemini, Anthropic, OpenRouter, Ollama") },
+                    leadingContent = { Icon(Icons.Outlined.Cloud, contentDescription = null) },
+                    trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
+                    modifier = Modifier.clickable(onClick = onOpenProviders),
+                )
+            }
+
+            SettingsSection(title = "Privacy & Security") {
+                ListItem(
+                    headlineContent = { Text("Privacy & data") },
+                    supportingContent = { Text("Local storage, clearing history and encrypted keys") },
+                    leadingContent = { Icon(Icons.Outlined.Security, contentDescription = null) },
+                    trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
+                    modifier = Modifier.clickable(onClick = onOpenPrivacy),
+                )
+            }
+
+            SettingsSection(title = "Preferences") {
+                ListItem(
+                    headlineContent = { Text("Appearance") },
+                    supportingContent = { Text("Light, dark, and dynamic colour") },
+                    leadingContent = { Icon(Icons.Outlined.Palette, contentDescription = null) },
+                    trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
+                    modifier = Modifier.clickable(onClick = onOpenGeneral),
+                )
+            }
+
+            SettingsSection(title = "About") {
+                ListItem(
+                    headlineContent = { Text("About Momo") },
+                    supportingContent = { Text("Version ${BuildConfig.VERSION_NAME} · Apache 2.0") },
+                    leadingContent = { Icon(Icons.Outlined.Info, contentDescription = null) },
+                    trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
+                    modifier = Modifier.clickable(onClick = onOpenAbout),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsSection(
+    title: String,
+    content: @Composable () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(MomoSpacing.xs)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = MomoSpacing.xs),
         )
-        HorizontalDivider()
-        ListItem(
-            headlineContent = { Text("Privacy & data") },
-            supportingContent = { Text("Local storage, clearing history and keys") },
-            leadingContent = { Icon(Icons.Outlined.Security, contentDescription = null) },
-            modifier = Modifier.clickable(onClick = onOpenPrivacy),
-        )
-        HorizontalDivider()
-        ListItem(
-            headlineContent = { Text("Appearance") },
-            supportingContent = { Text("Light, dark, and dynamic colour") },
-            leadingContent = { Icon(Icons.Outlined.Palette, contentDescription = null) },
-            modifier = Modifier.clickable(onClick = onOpenGeneral),
-        )
-        HorizontalDivider()
-        ListItem(
-            headlineContent = { Text("About Momo") },
-            supportingContent = { Text("Version ${BuildConfig.VERSION_NAME} · Apache 2.0") },
-            leadingContent = { Icon(Icons.Outlined.Info, contentDescription = null) },
-            modifier = Modifier.clickable(onClick = onOpenAbout),
-        )
+        Surface(
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column { content() }
+        }
     }
 }
 
@@ -145,6 +192,7 @@ fun ProvidersScreen(
                 .padding(padding)
                 .verticalScroll(rememberScrollState()),
         ) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             if (state.providers.isEmpty()) {
                 Column(
                     modifier = Modifier
@@ -152,10 +200,12 @@ fun ProvidersScreen(
                         .padding(MomoSpacing.xl),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
+                    MomoMascot(state = MascotState.CURIOUS, size = 96.dp)
+                    Spacer(Modifier.height(MomoSpacing.md))
                     Text("No providers configured yet", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(MomoSpacing.sm))
+                    Spacer(Modifier.height(MomoSpacing.xs))
                     Text(
-                        "Add an OpenAI or Gemini API key to start chatting. Keys are encrypted with Android Keystore.",
+                        "Tap + to add OpenAI, Gemini, Anthropic, OpenRouter, or a local Ollama server. API keys are encrypted with Android Keystore.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -163,9 +213,33 @@ fun ProvidersScreen(
             } else {
                 state.providers.forEach { provider ->
                     ListItem(
-                        headlineContent = { Text(provider.displayName) },
+                        headlineContent = {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(MomoSpacing.sm),
+                            ) {
+                                Text(provider.displayName)
+                                if (provider.isDefault) {
+                                    Text(
+                                        text = "Default",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+                        },
                         supportingContent = {
                             Text("${provider.modelId} · ${provider.destinationLabel()}")
+                        },
+                        leadingContent = {
+                            Icon(
+                                if (provider.destinationType() == DestinationType.LOCAL_NETWORK) {
+                                    Icons.Outlined.Lan
+                                } else {
+                                    Icons.Outlined.Cloud
+                                },
+                                contentDescription = null,
+                            )
                         },
                         trailingContent = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -186,7 +260,7 @@ fun ProvidersScreen(
                             onEditProvider(provider.id)
                         },
                     )
-                    HorizontalDivider()
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 }
             }
         }
@@ -342,6 +416,19 @@ fun ProviderConfigScreen(
                     modifier = Modifier.weight(1f),
                 ) {
                     Text("Save")
+                }
+            }
+
+            val editingId = editor.editingId
+            if (editingId != null) {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteProvider(editingId)
+                        onBack()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Delete provider and key", color = MaterialTheme.colorScheme.error)
                 }
             }
         }
