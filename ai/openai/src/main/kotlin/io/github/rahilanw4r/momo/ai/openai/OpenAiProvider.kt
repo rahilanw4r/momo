@@ -90,7 +90,32 @@ class OpenAiProvider(
     override fun stream(request: AIRequest): Flow<AIStreamEvent> = flow {
         emit(AIStreamEvent.Started)
 
-        val payload = buildRequestBody(request)
+        if (request.modelId.isBlank()) {
+            emit(
+                AIStreamEvent.Failed(
+                    AIError.InvalidResponse(
+                        userMessage = "No model is configured.",
+                        technicalDetails = "modelId was blank",
+                    ),
+                ),
+            )
+            return@flow
+        }
+
+        val validMessages = request.messages.filter { it.content.isNotBlank() }
+        if (validMessages.isEmpty()) {
+            emit(
+                AIStreamEvent.Failed(
+                    AIError.InvalidResponse(
+                        userMessage = "Cannot send an empty message.",
+                        technicalDetails = "messages list was empty after filtering blank entries",
+                    ),
+                ),
+            )
+            return@flow
+        }
+
+        val payload = buildRequestBody(request.copy(messages = validMessages))
         val normalizedBase = baseUrl.trimEnd('/')
         val httpRequest = Request.Builder()
             .url("$normalizedBase/chat/completions")

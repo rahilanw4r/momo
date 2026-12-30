@@ -95,4 +95,14 @@ class AnthropicProviderTest {
         assertTrue(provider.testConnection("claude") is ConnectionTestResult.Success)
         assertTrue(provider.testConnection("claude") is ConnectionTestResult.Failure)
     }
+
+    @Test
+    fun stream_rejectsEmptyMessagesAndStripsLeadingAssistant() = runTest {
+        val provider = AnthropicProvider("id", server.url("/v1").toString(), "key")
+        val empty = provider.stream(
+            AIRequest(modelId = "claude", messages = listOf(AIMessage(MessageRole.ASSISTANT, "Hi"))),
+        ).toList()
+        assertTrue((empty.last() as AIStreamEvent.Failed).error is AIError.InvalidResponse)
+        assertEquals(0, server.requestCount)
+    }
 }

@@ -58,7 +58,7 @@ jobs:
 
           ### Included in this build
           - Streaming text chat with saved conversation history (Room)
-          - OpenAI and Gemini adapters with Android Keystore AES-256-GCM encrypted API keys
+          - OpenAI, Gemini, Anthropic, OpenRouter, and Ollama (Local) adapters with `ProviderRouter` and Android Keystore AES-256-GCM encrypted API keys
           - Momo design system (light & dark themes), generated Cozy/Active mascot artwork, and 4-tab navigation shell
           - Automated unit, provider contract, and Android Lint checks passing in CI
 

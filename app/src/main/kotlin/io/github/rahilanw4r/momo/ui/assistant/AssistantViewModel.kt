@@ -217,9 +217,12 @@ class AssistantViewModel @Inject constructor(
             isGenerating.value = true
             isWaitingFirstToken.value = true
 
-            val history = chatRepository.getMessages(conversationId)
-                .filter { it.id != assistantMsgId && it.content.isNotBlank() }
+            val persistedHistory = chatRepository.getMessages(conversationId)
+                .filter { it.id != assistantMsgId && it.content.isNotBlank() && it.status != MessageStatus.FAILED }
                 .map { AIMessage(it.role, it.content) }
+            val history = persistedHistory.ifEmpty {
+                listOf(AIMessage(MessageRole.USER, text))
+            }
 
             val requestId = UUID.randomUUID().toString()
             activeRequestId = requestId
@@ -247,11 +250,22 @@ class AssistantViewModel @Inject constructor(
                             )
                         }
                         is AIStreamEvent.Completed -> {
-                            chatRepository.updateMessageContent(
-                                id = assistantMsgId,
-                                content = buffer.toString(),
-                                status = MessageStatus.COMPLETED,
-                            )
+                            if (buffer.isBlank()) {
+                                val summary = "The provider returned an empty response."
+                                lastError.value = summary
+                                chatRepository.updateMessageContent(
+                                    id = assistantMsgId,
+                                    content = "",
+                                    status = MessageStatus.FAILED,
+                                    errorSummary = summary,
+                                )
+                            } else {
+                                chatRepository.updateMessageContent(
+                                    id = assistantMsgId,
+                                    content = buffer.toString(),
+                                    status = MessageStatus.COMPLETED,
+                                )
+                            }
                         }
                         is AIStreamEvent.Cancelled -> {
                             chatRepository.updateMessageContent(
@@ -314,6 +328,12 @@ class AssistantViewModel @Inject constructor(
         }
         isGenerating.value = false
         isWaitingFirstToken.value = false
+    }
+
+    fun retryLastUserMessage() {
+        val lastUser = uiState.value.messages.lastOrNull { it.role == MessageRole.USER && it.content.isNotBlank() }
+            ?: return
+        sendMessage(overrideText = lastUser.content)
     }
 
     fun clearError() {

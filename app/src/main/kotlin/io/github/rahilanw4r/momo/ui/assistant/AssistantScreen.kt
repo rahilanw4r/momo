@@ -1,11 +1,13 @@
 package io.github.rahilanw4r.momo.ui.assistant
 
-import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,18 +23,32 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.AddComment
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.Lan
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Stop
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -41,6 +57,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,13 +74,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.rahilanw4r.momo.core.designsystem.components.DestinationChip
-import io.github.rahilanw4r.momo.core.designsystem.components.EmptyState
-import io.github.rahilanw4r.momo.core.designsystem.components.ErrorState
 import io.github.rahilanw4r.momo.core.designsystem.components.MomoMascot
 import io.github.rahilanw4r.momo.core.designsystem.theme.MomoMonoStyle
 import io.github.rahilanw4r.momo.core.designsystem.theme.MomoSpacing
@@ -73,7 +88,14 @@ import io.github.rahilanw4r.momo.core.model.MascotState
 import io.github.rahilanw4r.momo.core.model.MessageRole
 import io.github.rahilanw4r.momo.core.model.MessageStatus
 
-@OptIn(ExperimentalMaterial3Api::class)
+private val starterPrompts = listOf(
+    "Summarize the pros and cons of local AI",
+    "Help me plan my week clearly",
+    "Explain Kotlin coroutines simply",
+    "Draft a polite follow-up message",
+)
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AssistantScreen(
     onOpenProviders: () -> Unit,
@@ -104,32 +126,53 @@ fun AssistantScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(MomoSpacing.sm),
                 ) {
-                    MomoMascot(state = state.mascotState, size = 32.dp)
+                    MomoMascot(
+                        state = state.mascotState,
+                        size = 36.dp,
+                        contentDescription = state.mascotState.label,
+                    )
                     Column {
                         Text(
                             text = "Momo",
                             style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
                         )
                         val selected = state.selectedProvider
-                        if (selected != null) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.clickable { showModelSheet = true },
+                        ) {
+                            val icon = when (selected?.destinationType()) {
+                                DestinationType.ON_DEVICE -> Icons.Outlined.PhoneAndroid
+                                DestinationType.LOCAL_NETWORK -> Icons.Outlined.Lan
+                                DestinationType.CLOUD, null -> Icons.Outlined.Cloud
+                            }
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(13.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                             Text(
-                                text = selected.modelId,
+                                text = selected?.let { "${it.displayName} · ${it.modelId}" }
+                                    ?: "Choose a model",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                            )
+                            Icon(
+                                imageVector = Icons.Outlined.KeyboardArrowDown,
+                                contentDescription = "Switch model",
+                                modifier = Modifier.size(14.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
                 }
             },
             actions = {
-                val selected = state.selectedProvider
-                DestinationChip(
-                    destinationType = selected?.destinationType() ?: DestinationType.CLOUD,
-                    label = selected?.displayName ?: "No model",
-                    onClick = { showModelSheet = true },
-                )
                 IconButton(onClick = { showHistorySheet = true }) {
                     Icon(Icons.Outlined.History, contentDescription = "Conversation history")
                 }
@@ -138,50 +181,92 @@ fun AssistantScreen(
                 }
             },
         )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             if (state.messages.isEmpty()) {
                 val noProvider = state.selectedProvider == null
-                EmptyState(
-                    mascotState = if (noProvider) MascotState.CURIOUS else state.mascotState,
-                    title = if (noProvider) {
-                        "Add a model to start"
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = MomoSpacing.xl, vertical = MomoSpacing.xl),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    MomoMascot(
+                        state = if (noProvider) MascotState.CURIOUS else state.mascotState,
+                        size = 112.dp,
+                    )
+                    Spacer(Modifier.height(MomoSpacing.lg))
+                    Text(
+                        text = if (noProvider) "Connect a model to start" else "Hi, I'm Momo.",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(MomoSpacing.sm))
+                    Text(
+                        text = if (noProvider) {
+                            "Add OpenAI, Gemini, Anthropic, OpenRouter, or a local Ollama endpoint in Settings. Keys stay encrypted on this device."
+                        } else {
+                            "Ask anything, draft ideas, or work through a question. Device actions are coming in later milestones."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.widthIn(max = 360.dp),
+                    )
+                    Spacer(Modifier.height(MomoSpacing.xl))
+                    if (noProvider) {
+                        Button(onClick = onOpenProviders) {
+                            Text("Add AI provider")
+                        }
                     } else {
-                        "Hi, I'm Momo. What can I help with?"
-                    },
-                    message = if (noProvider) {
-                        "Connect OpenAI or Gemini with your own API key in Settings. Your key stays encrypted on this device."
-                    } else {
-                        "Ask a question, draft text, or talk through an idea. Device automation arrives in later milestones."
-                    },
-                    actionLabel = if (noProvider) "Add provider" else null,
-                    onAction = if (noProvider) onOpenProviders else null,
-                    modifier = Modifier.align(Alignment.Center),
-                )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(MomoSpacing.sm, Alignment.CenterHorizontally),
+                            verticalArrangement = Arrangement.spacedBy(MomoSpacing.xs),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            starterPrompts.forEach { prompt ->
+                                AssistChip(
+                                    onClick = { viewModel.sendMessage(overrideText = prompt) },
+                                    label = { Text(prompt, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                )
+                            }
+                        }
+                    }
+                }
             } else {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         horizontal = MomoSpacing.lg,
-                        vertical = MomoSpacing.md,
+                        vertical = MomoSpacing.lg,
                     ),
-                    verticalArrangement = Arrangement.spacedBy(MomoSpacing.md),
+                    verticalArrangement = Arrangement.spacedBy(MomoSpacing.lg),
                 ) {
                     items(state.messages, key = { it.id }) { msg ->
-                        MessageItem(message = msg)
+                        MessageItem(
+                            message = msg,
+                            onRetry = viewModel::retryLastUserMessage,
+                        )
                     }
                 }
             }
         }
 
-        if (state.lastError != null) {
-            ErrorState(
-                title = "Could not complete reply",
+        AnimatedVisibility(visible = state.lastError != null) {
+            CompactErrorBanner(
                 message = state.lastError.orEmpty(),
-                actionLabel = "Dismiss",
-                onAction = viewModel::clearError,
-                modifier = Modifier.padding(horizontal = MomoSpacing.lg, vertical = MomoSpacing.sm),
+                onRetry = if (state.messages.any { it.role == MessageRole.USER }) {
+                    viewModel::retryLastUserMessage
+                } else {
+                    null
+                },
+                onDismiss = viewModel::clearError,
+                modifier = Modifier.padding(horizontal = MomoSpacing.md, vertical = MomoSpacing.xs),
             )
         }
 
@@ -204,12 +289,19 @@ fun AssistantScreen(
                     .padding(bottom = MomoSpacing.xl),
             ) {
                 Text("Choose a model", style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(MomoSpacing.sm))
+                Spacer(Modifier.height(MomoSpacing.xs))
+                Text(
+                    text = "Requests go only to the selected provider.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(MomoSpacing.md))
                 if (state.providers.isEmpty()) {
                     Text(
                         text = "No providers configured yet.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = MomoSpacing.md),
                     )
                 } else {
                     state.providers.forEach { provider ->
@@ -217,6 +309,14 @@ fun AssistantScreen(
                         ListItem(
                             headlineContent = { Text(provider.displayName) },
                             supportingContent = { Text("${provider.modelId} · ${provider.destinationLabel()}") },
+                            leadingContent = {
+                                val icon = when (provider.destinationType()) {
+                                    DestinationType.ON_DEVICE -> Icons.Outlined.PhoneAndroid
+                                    DestinationType.LOCAL_NETWORK -> Icons.Outlined.Lan
+                                    DestinationType.CLOUD -> Icons.Outlined.Cloud
+                                }
+                                Icon(icon, contentDescription = null)
+                            },
                             trailingContent = {
                                 if (selected) {
                                     Icon(
@@ -302,7 +402,64 @@ fun AssistantScreen(
 }
 
 @Composable
-private fun MessageItem(message: ChatMessage) {
+private fun CompactErrorBanner(
+    message: String,
+    onRetry: (() -> Unit)?,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember(message) { mutableStateOf(false) }
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable { expanded = !expanded },
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+    ) {
+        Row(
+            modifier = Modifier.padding(start = MomoSpacing.md, top = MomoSpacing.sm, bottom = MomoSpacing.sm, end = MomoSpacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MomoSpacing.sm),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.ErrorOutline,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = if (expanded) 8 else 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (onRetry != null) {
+                IconButton(onClick = onRetry, modifier = Modifier.size(32.dp)) {
+                    Icon(
+                        imageVector = Icons.Outlined.Refresh,
+                        contentDescription = "Retry",
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+            IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+                Icon(
+                    imageVector = Icons.Outlined.Close,
+                    contentDescription = "Dismiss error",
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MessageItem(
+    message: ChatMessage,
+    onRetry: () -> Unit,
+) {
     val clipboard = LocalClipboardManager.current
     if (message.role == MessageRole.USER) {
         Row(
@@ -310,7 +467,7 @@ private fun MessageItem(message: ChatMessage) {
             horizontalArrangement = Arrangement.End,
         ) {
             Surface(
-                shape = MaterialTheme.shapes.large,
+                shape = RoundedCornerShape(16.dp, 16.dp, 4.dp, 16.dp),
                 color = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.widthIn(max = 320.dp),
@@ -325,14 +482,21 @@ private fun MessageItem(message: ChatMessage) {
     } else {
         Column(modifier = Modifier.fillMaxWidth()) {
             if (message.content.isBlank() && message.status == MessageStatus.STREAMING) {
-                Text(
-                    text = "Thinking…",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(MomoSpacing.sm),
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                    Text(
+                        text = "Thinking…",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else if (message.content.isNotBlank()) {
                 RichMessageText(text = message.content)
             }
+
             if (message.status == MessageStatus.STOPPED) {
                 Text(
                     text = "Stopped",
@@ -341,24 +505,52 @@ private fun MessageItem(message: ChatMessage) {
                     modifier = Modifier.padding(top = MomoSpacing.xs),
                 )
             } else if (message.status == MessageStatus.FAILED && !message.errorSummary.isNullOrBlank()) {
-                Text(
-                    text = "Failed: ${message.errorSummary}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.error,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(MomoSpacing.xs),
                     modifier = Modifier.padding(top = MomoSpacing.xs),
-                )
+                ) {
+                    Text(
+                        text = message.errorSummary.orEmpty(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    TextButton(
+                        onClick = onRetry,
+                        contentPadding = PaddingValues(horizontal = MomoSpacing.sm, vertical = 0.dp),
+                    ) {
+                        Text("Retry", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
             }
+
             if (message.content.isNotBlank() && message.status != MessageStatus.STREAMING) {
-                Row(modifier = Modifier.padding(top = MomoSpacing.xs)) {
+                Row(
+                    modifier = Modifier.padding(top = MomoSpacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     IconButton(
                         onClick = { clipboard.setText(AnnotatedString(message.content)) },
-                        modifier = Modifier.size(32.dp),
+                        modifier = Modifier.size(30.dp),
                     ) {
                         Icon(
                             Icons.Outlined.ContentCopy,
                             contentDescription = "Copy reply",
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(15.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (!message.modelId.isNullOrBlank()) {
+                        Spacer(Modifier.width(MomoSpacing.xs))
+                        Text(
+                            text = message.modelId.orEmpty(),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -368,10 +560,11 @@ private fun MessageItem(message: ChatMessage) {
 }
 
 /**
- * Lightweight renderer separating plain prose and fenced code blocks without heavy dependencies.
+ * Lightweight renderer separating plain prose and fenced code blocks with copy buttons.
  */
 @Composable
 private fun RichMessageText(text: String) {
+    val clipboard = LocalClipboardManager.current
     val segments = remember(text) { splitCodeBlocks(text) }
     Column(verticalArrangement = Arrangement.spacedBy(MomoSpacing.sm)) {
         segments.forEach { (isCode, content) ->
@@ -381,14 +574,41 @@ private fun RichMessageText(text: String) {
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(
-                        text = content,
-                        style = MomoMonoStyle,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier
-                            .horizontalScroll(rememberScrollState())
-                            .padding(MomoSpacing.md),
-                    )
+                    Column {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = MomoSpacing.md, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "Code",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            IconButton(
+                                onClick = { clipboard.setText(AnnotatedString(content)) },
+                                modifier = Modifier.size(28.dp),
+                            ) {
+                                Icon(
+                                    Icons.Outlined.ContentCopy,
+                                    contentDescription = "Copy code",
+                                    modifier = Modifier.size(14.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        Text(
+                            text = content,
+                            style = MomoMonoStyle,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .horizontalScroll(rememberScrollState())
+                                .padding(MomoSpacing.md),
+                        )
+                    }
                 }
             } else if (content.isNotBlank()) {
                 Text(
@@ -433,45 +653,62 @@ private fun ComposerBar(
     onStop: () -> Unit,
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = MomoSpacing.md, vertical = MomoSpacing.sm),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(MomoSpacing.sm),
-        ) {
-            OutlinedTextField(
-                value = draft,
-                onValueChange = onDraftChange,
-                modifier = Modifier.weight(1f),
-                placeholder = {
-                    Text(if (enabled) "Message Momo…" else "Add a provider in Settings first")
-                },
-                maxLines = 5,
-                shape = MaterialTheme.shapes.large,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { if (!isGenerating) onSend() }),
-            )
-            if (isGenerating) {
-                FilledIconButton(
-                    onClick = onStop,
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
+        Column {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = MomoSpacing.md, vertical = MomoSpacing.sm),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(MomoSpacing.sm),
+            ) {
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = onDraftChange,
+                    modifier = Modifier.weight(1f),
+                    placeholder = {
+                        Text(
+                            if (enabled) "Message Momo…" else "Add a provider in Settings first",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    maxLines = 5,
+                    shape = RoundedCornerShape(24.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
                     ),
-                ) {
-                    Icon(Icons.Outlined.Stop, contentDescription = "Stop")
-                }
-            } else {
-                FilledIconButton(
-                    onClick = onSend,
-                    enabled = enabled && draft.isNotBlank(),
-                ) {
-                    Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = "Send")
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { if (!isGenerating) onSend() }),
+                )
+                if (isGenerating) {
+                    FilledIconButton(
+                        onClick = onStop,
+                        shape = CircleShape,
+                        modifier = Modifier.size(48.dp),
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        ),
+                    ) {
+                        Icon(Icons.Outlined.Stop, contentDescription = "Stop")
+                    }
+                } else {
+                    FilledIconButton(
+                        onClick = onSend,
+                        enabled = enabled && draft.isNotBlank(),
+                        shape = CircleShape,
+                        modifier = Modifier.size(48.dp),
+                    ) {
+                        Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = "Send")
+                    }
                 }
             }
         }

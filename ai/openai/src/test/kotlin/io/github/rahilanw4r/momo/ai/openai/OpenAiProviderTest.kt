@@ -190,4 +190,19 @@ class OpenAiProviderTest {
         val fail = provider.testConnection("gpt-4o-mini")
         assertTrue(fail is ConnectionTestResult.Failure && fail.error is AIError.Authentication)
     }
+
+    @Test
+    fun stream_rejectsEmptyMessagesAndBlankModelWithoutHttpCall() = runTest {
+        val provider = OpenAiProvider("openai-test", server.url("/v1").toString(), "key")
+        val emptyMsgEvents = provider.stream(
+            AIRequest(modelId = "gpt-4o-mini", messages = listOf(AIMessage(MessageRole.USER, "   "))),
+        ).toList()
+        val blankModelEvents = provider.stream(
+            AIRequest(modelId = "", messages = listOf(AIMessage(MessageRole.USER, "Hello"))),
+        ).toList()
+
+        assertTrue((emptyMsgEvents.last() as AIStreamEvent.Failed).error is AIError.InvalidResponse)
+        assertTrue((blankModelEvents.last() as AIStreamEvent.Failed).error is AIError.InvalidResponse)
+        assertEquals(0, server.requestCount)
+    }
 }

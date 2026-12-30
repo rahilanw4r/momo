@@ -42,16 +42,13 @@ class ChatRepository @Inject constructor(
             createdAt = now,
             updatedAt = now,
         )
-        conversationDao.upsert(entity)
+        conversationDao.insert(entity)
         return entity.toDomain()
     }
 
     suspend fun upsertMessage(message: ChatMessage) {
         messageDao.upsert(message.toEntity())
-        val existing = conversationDao.getById(message.conversationId)
-        if (existing != null) {
-            conversationDao.upsert(existing.copy(updatedAt = message.updatedAt))
-        }
+        conversationDao.touch(message.conversationId, message.updatedAt)
     }
 
     suspend fun updateMessageContent(

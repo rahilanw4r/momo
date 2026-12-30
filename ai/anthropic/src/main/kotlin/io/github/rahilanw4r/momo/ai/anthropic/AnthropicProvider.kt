@@ -86,13 +86,38 @@ class AnthropicProvider(
     override fun stream(request: AIRequest): Flow<AIStreamEvent> = flow {
         emit(AIStreamEvent.Started)
 
+        if (request.modelId.isBlank()) {
+            emit(
+                AIStreamEvent.Failed(
+                    AIError.InvalidResponse(
+                        userMessage = "No Anthropic model is configured.",
+                        technicalDetails = "modelId was blank",
+                    ),
+                ),
+            )
+            return@flow
+        }
+
+        val normalizedMessages = normalizeMessages(request.messages)
+        if (normalizedMessages.isEmpty()) {
+            emit(
+                AIStreamEvent.Failed(
+                    AIError.InvalidResponse(
+                        userMessage = "Cannot send an empty message to Anthropic.",
+                        technicalDetails = "messages list was empty after filtering blank entries",
+                    ),
+                ),
+            )
+            return@flow
+        }
+
         val normalizedBase = baseUrl.trimEnd('/')
         val httpRequest = Request.Builder()
             .url("$normalizedBase/messages")
             .header("x-api-key", apiKey)
             .header("anthropic-version", ANTHROPIC_VERSION)
             .header("Accept", "text/event-stream")
-            .post(buildRequestBody(request).toRequestBody(JSON_MEDIA_TYPE))
+            .post(buildRequestBody(request, normalizedMessages).toRequestBody(JSON_MEDIA_TYPE))
             .build()
 
         val call = client.newCall(httpRequest)
@@ -152,7 +177,28 @@ class AnthropicProvider(
         activeCalls.remove(requestId)?.cancel()
     }
 
-    private fun buildRequestBody(request: AIRequest): String {
+    private fun normalizeMessages(messages: List<io.github.rahilanw4r.momo.ai.api.AIMessage>): List<Pair<String, String>> {
+        val merged = mutableListOf<Pair<String, String>>()
+        messages
+            .filter { it.role != MessageRole.SYSTEM && it.content.isNotBlank() }
+            .forEach { msg ->
+                val role = if (msg.role == MessageRole.ASSISTANT) "assistant" else "user"
+                val text = msg.content.trim()
+                if (merged.isEmpty() && role == "assistant") return@forEach
+                if (merged.isNotEmpty() && merged.last().first == role) {
+                    val prev = merged.removeAt(merged.lastIndex)
+                    merged.add(role to "${prev.second}\n\n$text")
+                } else {
+                    merged.add(role to text)
+                }
+            }
+        return merged
+    }
+
+    private fun buildRequestBody(
+        request: AIRequest,
+        messages: List<Pair<String, String>>,
+    ): String {
         val obj = buildJsonObject {
             put("model", request.modelId)
             put("max_tokens", request.maxTokens ?: DEFAULT_MAX_TOKENS)
@@ -160,10 +206,10 @@ class AnthropicProvider(
             request.temperature?.let { put("temperature", it) }
             request.systemPrompt?.takeIf { it.isNotBlank() }?.let { put("system", it) }
             put("messages", buildJsonArray {
-                request.messages.filter { it.role != MessageRole.SYSTEM }.forEach { msg ->
+                messages.forEach { (role, content) ->
                     add(buildJsonObject {
-                        put("role", if (msg.role == MessageRole.ASSISTANT) "assistant" else "user")
-                        put("content", msg.content)
+                        put("role", role)
+                        put("content", content)
                     })
                 }
             })
