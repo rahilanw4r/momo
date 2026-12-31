@@ -102,7 +102,7 @@ Tasks move through `CREATED`, `QUEUED`, `PLANNING`, `WAITING_FOR_APPROVAL`, `EXE
 | On-device models, MCP client, browser and file tools | Planned | 5 |
 | Saved routines and automations | Planned | Unscheduled |
 
-See [Implementation Status](docs/implementation/IMPLEMENTATION_STATUS.md) and [Third-Party Notices](THIRD_PARTY_NOTICES.md).
+See [Third-Party Notices](THIRD_PARTY_NOTICES.md).
 
 ## Architecture
 
@@ -217,9 +217,7 @@ The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. See [De
 
 Full detail: [Roadmap](docs/product/ROADMAP.md).
 
-## Implementation guide for AI agents and contributors
-
-This section is the handoff for Antigravity and anyone else writing code.
+## Implementation guide for contributors
 
 **Read in this order:** [PRD](docs/product/PRD.md) → [Architecture](docs/engineering/ARCHITECTURE.md) → [ADRs](docs/decisions/) → [Task backlog](docs/engineering/DEVELOPMENT_TASKS.md) → the design documents for the screen you are building, including [Mascot](docs/design/MASCOT.md).
 
