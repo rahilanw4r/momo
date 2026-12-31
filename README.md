@@ -256,3 +256,7 @@ Do not open a public issue for an exploitable vulnerability. Follow [SECURITY.md
 ## License
 
 [Apache License 2.0](LICENSE).
+
+---
+
+<p align="center">Built by <a href="https://github.com/rahilanw4r">Rahil Anwar</a> · <a href="https://github.com/rahilanw4r?tab=repositories">More projects</a></p>
