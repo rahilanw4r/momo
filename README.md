@@ -10,7 +10,7 @@
 <p align="center"><a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-136B64" alt="License: Apache 2.0"></a></p>
 
 > [!IMPORTANT]
-> **Momo is not usable yet.** The project is at the specification and design stage: there is no app, APK, or Gradle project. This page describes what is being built.
+> **Momo is in early development and not ready for daily use.** The Android project builds toward Milestone 1. See [Feature status](#feature-status) for what is in progress and what is only planned.
 
 [What it is](#what-momo-is) · [Meet Momo](#meet-momo) · [Capabilities](#feature-status) · [Architecture](#architecture) · [Privacy](#privacy-and-security) · [Build](#installation-and-build) · [Contribute](#contributing)
 
@@ -181,7 +181,7 @@ Models are managed in Settings, with a quick selector on Assistant. No screensho
 
 ## Installation and build
 
-There is nothing to install or build yet. Once OD-001 and OD-002 are done, the expected commands are:
+Build and test from source:
 
 ```bash
 git clone https://github.com/rahilanw4r/Momo.git
@@ -191,7 +191,7 @@ cd Momo
 ./gradlew lintDebug
 ```
 
-The debug APK is expected at `app/build/outputs/apk/debug/app-debug.apk`. See [Development Setup](docs/development/SETUP.md).
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. See [Development Setup](docs/development/SETUP.md).
 
 **Distribution plan:** GitHub Releases and F-Droid submission preparation. F-Droid inclusion is not guaranteed. Google's [developer verification](https://developer.android.com/blog/posts/android-developer-verification-rolling-out-to-all-developers-on-play-console-and-android-developer-console) requirement is due to expand globally in 2027 and will affect how APKs install on certified devices, including ones from GitHub.
 
