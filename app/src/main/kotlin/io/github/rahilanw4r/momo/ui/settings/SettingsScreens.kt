@@ -149,7 +149,7 @@ fun SettingsRootScreen(
             SettingsSection(title = "About") {
                 ListItem(
                     headlineContent = { Text("About Momo") },
-                    supportingContent = { Text("Version ${BuildConfig.VERSION_NAME} · Apache 2.0") },
+                    supportingContent = { Text("Version ${BuildConfig.VERSION_NAME} · MIT") },
                     leadingContent = { Icon(Icons.Outlined.Info, contentDescription = null) },
                     trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
                     modifier = Modifier.clickable(onClick = onOpenAbout),
@@ -763,7 +763,7 @@ fun AboutScreen(onBack: () -> Unit) {
             )
             Text("Version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelMedium)
             Text(
-                "Open-source under the Apache License 2.0.\nSee THIRD_PARTY_NOTICES.md for open-source attributions.\nhttps://github.com/rahilanw4r/Momo",
+                "Open-source under the MIT License.\nSee THIRD_PARTY_NOTICES.md for open-source attributions.\nhttps://github.com/rahilanw4r/Momo",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

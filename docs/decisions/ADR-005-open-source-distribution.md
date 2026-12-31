@@ -9,7 +9,7 @@ The project should be auditable and distributable without depending on a single 
 
 ## Decision
 
-Use Apache License 2.0 for original project code, publish source and APK releases through GitHub, and prepare for F-Droid inclusion subject to its review and requirements. Keep builds reproducible and audit third-party dependency licenses.
+Use the MIT License for original project code, publish source and APK releases through GitHub, and prepare for F-Droid inclusion subject to its review and requirements. Keep builds reproducible and audit third-party dependency licenses.
 
 ## Consequences
 

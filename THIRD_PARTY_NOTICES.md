@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-Momo is licensed under the [Apache License 2.0](LICENSE).
+Momo is licensed under the [MIT License](LICENSE).
 
 ## Reference repositories reviewed
 

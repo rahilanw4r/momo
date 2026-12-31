@@ -1,18 +1,27 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="brand/logo/momo-logo-dark.svg">
-    <img src="brand/logo/momo-logo-light.svg" alt="Momo" width="360">
-  </picture>
-</p>
+<h1 align="center"><img src=".github/assets/header.svg" width="100%" alt="Momo: A personal AI agent for Android" /></h1>
 
 <p align="center"><strong>Your little AI companion.</strong><br>An open-source personal AI agent for Android.</p>
 
-<p align="center"><a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-136B64" alt="License: Apache 2.0"></a></p>
+<p align="center"><a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-136B64" alt="License: MIT"></a></p>
 
 > [!IMPORTANT]
 > **Momo is in early development and not ready for daily use.** The Android project builds toward Milestone 1. See [Feature status](#feature-status) for what is in progress and what is only planned.
 
 [What it is](#what-momo-is) · [Meet Momo](#meet-momo) · [Capabilities](#feature-status) · [Architecture](#architecture) · [Privacy](#privacy-and-security) · [Build](#installation-and-build) · [Contribute](#contributing)
+
+## Start here
+
+**Use it**
+
+Momo has no release yet, so build it from source.
+
+**Get the code**
+
+```bash
+git clone https://github.com/rahilanw4r/Momo.git
+cd Momo
+./gradlew assembleDebug   # on Windows: gradlew.bat assembleDebug
+```
 
 ## What Momo is
 
@@ -255,8 +264,6 @@ Do not open a public issue for an exploitable vulnerability. Follow [SECURITY.md
 
 ## License
 
-[Apache License 2.0](LICENSE).
+[MIT License](LICENSE).
 
----
-
-<p align="center">Built by <a href="https://github.com/rahilanw4r">Rahil Anwar</a> · <a href="https://github.com/rahilanw4r?tab=repositories">More projects</a></p>
+<p align="center"><img src=".github/assets/footer.svg" width="100%" alt="Made by Rahil Anwar" /></p>
